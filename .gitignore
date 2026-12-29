@@ -1,0 +1,20 @@
+node_modules/
+dist/
+web-dist/
+coverage/
+.env
+.env.*
+!.env.example
+
+# Local OpenCode configuration may contain MCP credentials.
+.opencode/opencode.json
+
+# Private keys and local credential files.
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+credentials.json
+service-account*.json
