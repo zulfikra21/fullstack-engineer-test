@@ -38,7 +38,9 @@ function topicKey(source: EvidenceSource): string {
       if (floor) return `leak:corridor:floor-${floor}`;
       return `leak:corridor:${source.id}`;
     }
-    return `leak:${room ?? "corridor"}`;
+    // Outside the corridor-specific matching above, a leak category (or even
+    // a location word) alone does not establish that reports share a thread.
+    return `leak:${identityFor(source, room)}`;
   }
   if (/no.?show/.test(text)) return `no-show:${identityFor(source, room)}`;
   if (/immigration|scanner|passport.{0,80}(?:scan|submit|report|backlog)|(?:scan|submit|report|backlog).{0,80}passport/.test(text)) {
@@ -86,7 +88,8 @@ function isResolvedEarlier(source: EvidenceSource): boolean {
 
 function shouldAct(sources: EvidenceSource[]): boolean {
   return sources.some(({ text }) => /\b(?:urgent|immediately|asap|first thing|before checkout|deadline|can't leave|cannot leave|locked inside)\b/i.test(text))
-    || sources.some(({ text }) => /\b(?:leak|passport backlog|safe .*locked)\b/i.test(text))
+    || sources.some(({ text }) => /\b(?:passport backlog|safe .*locked)\b/i.test(text))
+    || sources.some(({ text, event }) => (Boolean(event?.room?.trim()) || /\b(?:corridor|hallway|room\s*\d{2,4})\b/i.test(text)) && /\b(?:leak|drip)\b/i.test(text))
     || sources.some(({ text }) => /尽快|尽早|马上|赶飞机/.test(text));
 }
 

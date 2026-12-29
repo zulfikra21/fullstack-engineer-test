@@ -15,33 +15,34 @@ Last updated: 2026-12-29
 
 ## Feature Status
 
-In Progress
+Blocked
 
 ## Workflow Stage
 
-Reviewer reported FAIL for the local implemented scope with finding B-01, assigned to Backend Developer. Architect added FEAT-001-BE-08 as the new Backend-owned remediation task; existing completed tasks remain unchanged. After remediation and focused tests, revalidate Backend Ready and Frontend Ready, rerun affected Tester checks, then return to Reviewer. The owner-approved local-QA exception remains active; INT-04/05/06 remain required, deferred, and unfinished.
+BE-09 is complete and passes focused local/API regressions. The latest Tester report found DEF-BE-R1-LIVE-01: the canonical deployed API still runs behavior that combines unrelated kitchen/laundry leaks, while local code returns separate items. Backend has marked INT-04 BLOCKED pending an owner-authorized deployment update; no deployment credentials were requested or used. INT-06 also remains owner-pending.
 
-## Active Review Finding
+## Active Defect
 
-- B-01 — High severity: unrelated unlocated deposit issues can merge into one item with mixed refs, omitting an independently open issue. **Owner:** Backend Developer. **Task:** FEAT-001-BE-08. **Status:** Open; remediation assigned, task PENDING.
+- DEF-BE-R1-LIVE-01 — Canonical deployed API merges unrelated unlocated kitchen/laundry leak events into one item despite the local BE-09 fix. **Owner:** Backend Developer. **Category:** Integration. **Severity:** High. **Task:** FEAT-001-INT-04. **Status:** Open; deployment remediation blocked pending owner-authorized access/update.
 
-## Previously Resolved Owner-Reported Defects
+## Local Remediation and QA Evidence
 
-- DEF-001 — Corridor leak stale duplicate: FEAT-001-BE-06 is COMPLETED, with focused tests covering both mornings.
-- DEF-002 — Unrelated immigration reference `evt_0006`: FEAT-001-BE-07 is COMPLETED, with focused tests covering both mornings.
-- No previously completed task status was reset.
+- BE-09 is COMPLETED locally. Backend reports 1 focused local test, 1 focused HTTP/API test, `npm test` passing 25 tests, and `npm run build` passing. The local kitchen/laundry fixture returns independent own-source items.
+- Frontend Ready was reconfirmed after BE-09; local browser/API checks pass both supplied mornings and the BE-R1 fixture.
+- Latest `docs/TEST_REPORT/FEAT-001.md` reports 15 passed checks and 1 failed deployed BE-R1 check, with DEF-BE-R1-LIVE-01 assigned to Backend. Local application behavior passed; deployed BE-09 behavior did not.
+- The prior Reviewer local-scope PASS does not close this new deployed integration finding; re-review remains gated on a passing Tester retest.
 
-## QA and Deferred Deliverables
+## Other Delivery Status
 
-- Tester PASS is scoped to the local implemented application under the owner's sequencing exception: 42 checks (35 automated and 7 MCP Playwright E2E), 0 failed checks, and 0 defects in the tested scope. Deferred tasks are explicitly not verified.
-- INT-04 remains PENDING/owner-deferred until deployment access, deployment, externally reachable browser/API URLs, and deployed `curl` verification are complete.
-- INT-05 remains BLOCKED/owner-deferred until a genuine readable, redacted AI conversation export from an actual session is supplied. `DECISIONS.md` exists; original focused-session start/stop times were not recorded.
-- INT-06 remains PENDING on INT-04, INT-05, and explicit repository commit/push authorization. Reviewer-facing repository is `https://github.com/zulfikra21/fullstack-engineer-test`, reported public but empty; no local changes were pushed.
-- These deliverables remain required by BRIEF.md and are not passed or completed by the QA exception. Feature cannot be marked Completed while they remain unresolved.
-- The owner directed that the ancestor `/PROJECT/package.json` remain untouched and excluded from assessment work. No commit/push is authorized.
+- Canonical browser: `https://vouch.bataksi.web.id`; canonical API: `https://api.vouch.bataksi.web.id/handover`. The live API remains stale relative to BE-09. The unrelated `api.bataksi.web.id` host was an Orchestrator transcription typo and is not canonical.
+- INT-04 is BLOCKED until an owner-authorized updated deployment is live and passes the BE-R1 regression and required external checks.
+- INT-05 is COMPLETED. `docs/AI_CONVERSATION_EXPORT_1.png` and `docs/AI_CONVERSATION_EXPORT_2.png` are readable and visually checked for visible credentials/secrets. Original session times remain unrecorded, not fabricated.
+- INT-06 remains PENDING until the owner commits/pushes final artifacts and repository handoff/reviewer accessibility/full-history verification succeeds. Repository: `https://github.com/zulfikra21/fullstack-engineer-test`. No commit/push was performed or authorized for agents.
+- The owner directed that the ancestor `/PROJECT/package.json` remain untouched and excluded from assessment work.
+- INT-05 completion and local BE-09 PASS do not complete the feature. INT-04 and INT-06 remain outstanding.
 
 ## Blockers / Next Action
 
-- Backend Developer owns FEAT-001-BE-08. After completion, validate focused tests and both Backend Ready and Frontend Ready signals; Frontend must explicitly reconfirm readiness if no Frontend remediation is assigned.
-- After both readiness signals are validated, Tester must retest the affected reconciliation/API/browser behavior and relevant regression under the local-QA exception. Return to Reviewer afterward; do not skip either gate.
-- Keep INT-04/05/06 unfinished until their required access/artifacts/authorization are provided and verified. Do not mark the feature Completed until all required deliverables and Reviewer PASS are validated.
+- Owner must authorize updated deployment access through the secure method before Backend can update the canonical deployed app. No secrets should be sent in this conversation.
+- After the updated canonical deployment is live, Backend reruns the BE-R1 deployed regression and INT-04 checks; Tester retests the canonical API/browser and updates the Test Report; Reviewer re-reviews after Tester PASS.
+- Keep INT-06 pending until owner-pushed artifacts are available and repository/history/reviewer access verification succeeds. Do not mark FEAT-001 Completed until all required tasks and Reviewer PASS are validated.

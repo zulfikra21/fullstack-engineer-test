@@ -115,6 +115,61 @@ test("B-01 deposit API reproduction keeps unlocated pending and resolved booking
   });
 });
 
+test("BE-R1 POST /handover keeps unlocated kitchen and laundry leaks independent", async () => {
+  const events = [
+    {
+      id: "review-kitchen-leak",
+      timestamp: "2026-05-30T01:10:00+08:00",
+      type: "maintenance",
+      description: "Water leak by the kitchen remains unresolved.",
+      status: "pending",
+    },
+    {
+      id: "review-laundry-leak",
+      timestamp: "2026-05-30T02:10:00+08:00",
+      type: "maintenance",
+      description: "Water leak in the laundry was resolved.",
+      status: "resolved",
+    },
+  ];
+  const app = createApp();
+  await withServer(app, async (url) => {
+    const response = await fetch(`${url}/handover`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ ...requestBody, events }),
+    });
+    assert.equal(response.status, 200);
+    const body = await response.json() as {
+      items: Array<{ text: string; priority: string; state: string; refs: string[] }>;
+      sources: Record<string, { text: string }>;
+    };
+
+    assert.equal(body.items.length, 2, "the two distinct leak locations produce separate items");
+    const kitchen = body.items.find(({ refs }) => refs.includes("review-kitchen-leak"));
+    const laundry = body.items.find(({ refs }) => refs.includes("review-laundry-leak"));
+    assert.ok(kitchen);
+    assert.ok(laundry);
+    assert.deepEqual(kitchen.refs, ["review-kitchen-leak"]);
+    assert.equal(kitchen.text, events[0]!.description);
+    assert.equal(kitchen.priority, "pending");
+    assert.equal(kitchen.state, "new_tonight");
+    assert.deepEqual(laundry.refs, ["review-laundry-leak"]);
+    assert.equal(laundry.text, events[1]!.description);
+    assert.equal(laundry.priority, "fyi");
+    assert.equal(laundry.state, "new_tonight");
+    assert.equal(body.sources["review-kitchen-leak"]?.text, events[0]!.description);
+    assert.equal(body.sources["review-laundry-leak"]?.text, events[1]!.description);
+    for (const item of body.items) {
+      for (const ref of item.refs) {
+        const event = events.find(({ id }) => id === ref);
+        assert.ok(event, `unexpected/unattributed source ${ref}`);
+        assert.equal(body.sources[ref]?.text, event.description);
+      }
+    }
+  });
+});
+
 test("empty feed returns a warning; invalid JSON and request errors use safe 400 envelopes", async () => {
   const logs: DiagnosticRecord[] = [];
   const app = createApp({ log: (record) => logs.push(record) });

@@ -1,5 +1,166 @@
 # FEAT-001 — Vouch Night-Shift Handover
 
+## 2026-12-29 — Reopen INT-04 after deployed BE-R1 failure
+
+- Updated Backend-owned `FEAT-001-INT-04` status to BLOCKED. Tester reproduced
+  the exact two-event kitchen/laundry BE-R1 case on the canonical deployed API
+  (`https://api.vouch.bataksi.web.id/handover`, morning `2026-05-30`). The server
+  returned HTTP 200 but combined both refs into one `new_tonight` item using the
+  laundry text and `act` priority; the required independent kitchen `pending`
+  and laundry `fyi` results were absent. This supersedes the older deployment
+  smoke evidence for current-version acceptance; that evidence remains labeled
+  historical, pre-BE-09 verification.
+- The exact request fixture and Tester-observed deployed response are recorded
+  under INT-04 in `docs/TASKS/FEAT-001.md` and in `DECISIONS.md`. Current local
+  BE-09 checks rerun for this update: both focused reconciliation/API tests —
+  PASS (1 each); `npm test` — PASS (25 backend tests); `npm run build` — PASS.
+  Local success does not establish deployed behavior.
+- INT-04 remains BLOCKED until an owner-authorized updated deployment is live
+  and reverified. The secure deployment access method was not provided in this
+  conversation; owner action is to arrange/authorize the update through the
+  secure method. No deployment or credential access was attempted, and no
+  secrets were requested. INT-06 remains PENDING until the owner pushes final
+  artifacts and repository handoff is verified. No source code, supplied data,
+  TEST_REPORT, REVIEW_REPORT, PROJECT_STATE, commit, or push was changed/performed.
+
+## 2026-12-29 — Frontend Ready reconfirmation after BE-09
+
+- No Frontend remediation task was assigned and no frontend source change was
+  reported. Re-ran the focused browser/API integration against the current app,
+  the complete frontend suite, typecheck, and frontend/backend builds.
+- `npm run test:frontend -- -t 'submits all required data|loads the supplied sample unchanged'`
+  — PASS (2 integration tests; both supplied mornings are submitted to the
+  Express API and the UI renders API item/source evidence). `npm run
+  test:frontend` — PASS (14 tests); `npm run typecheck:frontend` — PASS;
+  `npm run build:frontend` — PASS; `npm run build` — PASS.
+- A compiled local API smoke (`node --input-type=module -e` harness launching
+  `dist/src/server.js`, port 45892) POSTed the unchanged sample data for both
+  mornings. May 29 returned HTTP 200, 11 items/18 sources/1 warning; May 30
+  returned HTTP 200, 16 items/24 sources/2 warnings. Contract fields were
+  checked and all refs resolved for both. The same endpoint returned HTTP 200
+  for BE-R1's kitchen/laundry reproduction: two separate `new_tonight` items,
+  expected `pending`/`fyi` priorities, own-only refs, and exact source text.
+- `npx tsx --test --test-name-pattern='BE-R1 POST /handover keeps unlocated kitchen and laundry leaks independent' test/app.test.ts`
+  — PASS (1 focused HTTP/API regression).
+- No frontend defect or blocker was found. No application source changed and no
+  Tester was invoked. Files changed for this reconfirmation: this changelog and
+  the Frontend-owned INT-02 evidence in `docs/TASKS/FEAT-001.md`.
+
+## 2026-12-29 — BE-R1 unrelated non-corridor leak remediation (FEAT-001-BE-09)
+
+- Non-corridor leak reconciliation now uses room/guest identity when available
+  and otherwise stays source-specific; it no longer groups distinct unlocated
+  reports under one generic leak key. Existing corridor landmark normalization
+  remains unchanged. Priority no longer escalates every leak by category alone:
+  explicit room/corridor leak evidence retains `act`, while the unlocated
+  pending kitchen report is `pending` and resolved laundry report is `fyi`.
+- Added local and HTTP/API regressions using the exact BE-R1 fixture. Both verify
+  one item per event with own-only refs, `new_tonight` state, expected priority,
+  exact source statement, and resolvable source text; API test confirms HTTP 200.
+- Verification: `npx tsx --test --test-name-pattern='BE-R1 keeps unlocated kitchen and laundry leaks independent and grounded' test/reconcile.test.ts` — PASS (1 focused local test); `npx tsx --test --test-name-pattern='BE-R1 POST /handover keeps unlocated kitchen and laundry leaks independent' test/app.test.ts` — PASS (1 focused API test); `npm test` — PASS (25 backend tests); `npm run build` — PASS.
+- An initial full-suite check identified that a previous test depended on
+  room-located leaks retaining `act` priority. The final implementation
+  preserves that existing behavior while avoiding blanket escalation for
+  non-corridor unlocated leaks; all final checks pass.
+- Files changed: `src/reconcile.ts`, `test/reconcile.test.ts`, `test/app.test.ts`,
+  `docs/TASKS/FEAT-001.md` (BE-09 only), and this changelog. No supplied data,
+  API contract, PRD, Architecture, other task status, `/PROJECT/package.json`,
+  `docs/PROJECT_STATE.md`, Test Report, or Review Report changed. No commit or
+  push was performed. Frontend must explicitly reconfirm Ready before Tester
+  retests the affected behavior; INT-06 remains pending owner handoff.
+
+## 2026-12-29 — Historical prior-deployment verification for corrected owner API URL
+
+- Confirmed the exact owner-supplied deployment URLs: browser
+  `https://vouch.bataksi.web.id` and API
+  `https://api.vouch.bataksi.web.id/handover`. The prior API transcription
+  omitted the `vouch.` subdomain; `https://api.bataksi.web.id/handover` was not
+  owner-supplied and is only an exploratory typo-host check.
+- Reopened the public browser, generated both sample mornings, and confirmed it
+  POSTs to the canonical API. May 30 displayed 16 items; May 29 displayed 11;
+  both requests returned HTTP 200 and source evidence was inspectable. No browser
+  console errors were observed. Network inspection showed the exact canonical
+  API host; rechecked CORS preflight returned HTTP 204.
+- Reran sample-data API requests via `curl` for `2026-05-30` and `2026-05-29`
+  against `https://api.vouch.bataksi.web.id/handover`. Both returned HTTP 200
+  with valid contract schema and zero unresolved refs: May 30 had 16 items, 24
+  sources, and 2 warnings; May 29 had 11 items, 18 sources, and 1 warning.
+  Rechecked malformed JSON (HTTP 400 / `INVALID_JSON`) and valid empty input
+  (HTTP 200 with the no-input warning) against this API.
+- Rechecked backend regression/build health: `npm test` — PASS (23 backend
+  tests); `npm run build` — PASS. No application source or sample data changed.
+- At the time of this historical entry, INT-04 was marked COMPLETED for the
+  deployment then live: exact URLs, sample `curl`, browser/API behavior, schema,
+  and source-ref checks passed. This was before BE-09 and is stale for current
+  deployment acceptance; the newer entry at the top records its BLOCKED status.
+  INT-05 remains COMPLETED; original focused-session start/stop times remain
+  not recorded. INT-06 remains PENDING until owner push and repository handoff
+  verification.
+- Updated only the Backend-owned INT-04 task status/evidence in
+  `docs/TASKS/FEAT-001.md`, plus this changelog and `DECISIONS.md`. No Tester
+  report, project state, source/data, `/PROJECT/package.json`, commit, or push was
+  changed/performed.
+
+## 2026-12-29 — Historical verification of prior deployment and supplied AI exports (pre-BE-09)
+
+- At the time of this earlier verification, independently opened the deployed
+  browser at `https://vouch.bataksi.web.id/`. This was before BE-09 and does not
+  establish current deployed behavior.
+  Generated both target mornings: May 30 rendered 16 items and May 29 rendered
+  11 items. The May 29 corridor leak evidence disclosure displayed all three
+  source refs with their text. Both browser requests succeeded with HTTP 200;
+  no browser console errors were observed.
+- Browser network evidence showed the frontend calls
+  `https://api.vouch.bataksi.web.id/handover`, which returned valid responses for
+  both sample mornings, with valid schema and all refs resolving. Its OPTIONS
+  preflight returned HTTP 204 with the deployed browser origin allowed. Malformed
+  JSON returned HTTP 400 / `INVALID_JSON`; empty input returned HTTP 200 with
+  `No input received; verify the feed.`
+- A separate typo-host exploration against
+  `https://api.bataksi.web.id/handover` returned HTTP 500 / `SERVER_ERROR` /
+  `NOT_FOUND`; that host was not supplied by the owner and was not canonical.
+  INT-04 status/evidence was subsequently corrected in the entry above. The exact
+  executed safe sample curl pipeline and response checks are in INT-04 evidence
+  and `DECISIONS.md`.
+- Verified the two supplied exports open as readable 1905×975 PNG images and
+  visually reviewed both for readable actual conversation content and absence
+  of visible credentials/secrets. Paths: `docs/AI_CONVERSATION_EXPORT_1.png` and
+  `docs/AI_CONVERSATION_EXPORT_2.png`. INT-05 is COMPLETED. Original focused
+  session start/stop times remain unrecorded; none were invented.
+- INT-06 remains PENDING until the owner commits/pushes final artifacts and the
+  repository handoff is verified. No commit/push was performed. No source or
+  supplied data, `docs/TEST_REPORT/FEAT-001.md`, `docs/PROJECT_STATE.md`, or
+  `/PROJECT/package.json` was changed in this verification update.
+- Files changed in this update: `DECISIONS.md`, `docs/TASKS/FEAT-001.md`
+  (Backend-owned INT-04/INT-05 only), and this changelog.
+
+## 2026-12-29 — Frontend Ready reconfirmation after BE-08
+
+- No Frontend remediation task was assigned and no frontend implementation
+  change was needed. Re-ran the sample-data UI/API integration against the
+  current Express app for both supported mornings, the focused leak and
+  booking-name attribution regressions, and the frontend test/typecheck/build
+  checks.
+- `npm run test:frontend -- -t "loads the supplied sample unchanged"` — PASS
+  (1 integration test; both selected dates and complete sample request inputs).
+  `npm run test:frontend` — PASS (14 tests).
+  `npx tsx --test
+  --test-name-pattern='corridor leak resolves|booking-name mismatch'
+  test/reconcile.test.ts` — PASS (2 focused regressions).
+  `npm run build` — PASS; `npm run typecheck:frontend` — PASS;
+  `npm run build:frontend` — PASS.
+- Live local API smoke (`PORT=43993 node dist/src/server.js` with an inline
+  Node `fetch` harness) returned HTTP 200 for both target mornings. May 29:
+  11 items, 18 sources, 1 warning; one `newly_resolved` leak item with ordered
+  refs `evt_0008`, `prose-005`, `evt_0013`. May 30: 16 items, 24 sources,
+  2 warnings; no stale open leak. Both responses kept `evt_0006` in its own
+  booking-name mismatch item and excluded it from immigration/passport items;
+  all refs resolved.
+- Files changed in this readiness update: `docs/TASKS/FEAT-001.md` (Frontend-
+  owned INT-02 evidence only) and this changelog. No frontend/backend source,
+  PRD, Architecture, Backend-owned task, test/review report, or
+  `docs/PROJECT_STATE.md` was changed. No Tester was invoked.
+
 ## 2026-12-29 — B-01 missing-identity reconciliation remediation (FEAT-001-BE-08)
 
 - Replaced category-wide unknown identities for deposit, no-show, safe, damage,

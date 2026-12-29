@@ -278,6 +278,55 @@ test("keeps unlocated no-show, safe, damage, occupancy, and aircon fallbacks sou
   }
 });
 
+test("BE-R1 keeps unlocated kitchen and laundry leaks independent and grounded", () => {
+  const events = [
+    {
+      id: "review-kitchen-leak",
+      timestamp: "2026-05-30T01:10:00+08:00",
+      type: "maintenance",
+      description: "Water leak by the kitchen remains unresolved.",
+      status: "pending",
+    },
+    {
+      id: "review-laundry-leak",
+      timestamp: "2026-05-30T02:10:00+08:00",
+      type: "maintenance",
+      description: "Water leak in the laundry was resolved.",
+      status: "resolved",
+    },
+  ];
+  const request = validateHandoverRequest({
+    hotel: { id: "h", name: "Hotel", timezone: "+08:00" },
+    morningDate: "2026-05-30",
+    proseText: "",
+    events,
+  });
+  const result = run(request);
+
+  assert.equal(result.items.length, 2, "the two distinct leak locations produce separate items");
+  const kitchen = result.items.find(({ refs }) => refs.includes("review-kitchen-leak"));
+  const laundry = result.items.find(({ refs }) => refs.includes("review-laundry-leak"));
+  assert.ok(kitchen);
+  assert.ok(laundry);
+  assert.deepEqual(kitchen.refs, ["review-kitchen-leak"]);
+  assert.equal(kitchen.text, events[0]!.description);
+  assert.equal(kitchen.priority, "pending");
+  assert.equal(kitchen.state, "new_tonight");
+  assert.deepEqual(laundry.refs, ["review-laundry-leak"]);
+  assert.equal(laundry.text, events[1]!.description);
+  assert.equal(laundry.priority, "fyi");
+  assert.equal(laundry.state, "new_tonight");
+  assert.equal(result.sources["review-kitchen-leak"]?.text, events[0]!.description);
+  assert.equal(result.sources["review-laundry-leak"]?.text, events[1]!.description);
+  for (const item of result.items) {
+    for (const ref of item.refs) {
+      const event = events.find(({ id }) => id === ref);
+      assert.ok(event, `unexpected/unattributed source ${ref}`);
+      assert.equal(result.sources[ref]?.text, event.description);
+    }
+  }
+});
+
 test("empty feed warns and never claims the hotel is all clear", () => {
   const result = run(validateHandoverRequest({
     hotel: { id: "h", name: "Hotel", timezone: "+08:00" },

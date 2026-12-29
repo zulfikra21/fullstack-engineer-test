@@ -280,6 +280,64 @@ Status: COMPLETED
     API contract, PRD, Architecture, Frontend task, or `docs/PROJECT_STATE.md`
     was modified.
 
+### FEAT-001-BE-09 — Remediate BE-R1 unrelated non-corridor leak grouping
+
+Status: COMPLETED
+- **Owner:** Backend Developer
+- **Dependencies:** FEAT-001-BE-02 (source indexing), FEAT-001-BE-03 (shift
+  selection), FEAT-001-BE-04 (reconciliation), and FEAT-001-BE-05 (HTTP route),
+  all COMPLETED; Reviewer finding BE-R1. Preserve Architecture Decision 3 and
+  the finalized `POST /handover` contract.
+- **Scope:** Ensure unrelated same-shift leak evidence at different named
+  non-corridor locations is not represented as one issue when no parsed room
+  identity or other evidence establishes shared identity. Cover this exact
+  reproduction in both the local reconciliation boundary and the HTTP/API
+  boundary using the same two events in one target-shift request:
+  `review-kitchen-leak` — `Water leak by the kitchen remains unresolved.`
+  (pending), and `review-laundry-leak` —
+  `Water leak in the laundry was resolved.` (resolved). Keep the issue records
+  separate and grounded in their own evidence. Do not change business
+  requirements, the API contract, Architecture, supplied source data, or other
+  completed task statuses; this task specifies the regression outcome, not a
+  code-level remediation approach.
+- **Acceptance / verification:** Add focused automated regression assertions
+  at both boundaries. The local reconciliation test must show exactly one
+  independent item for each event: the kitchen item cites only
+  `review-kitchen-leak`, has `pending` priority and `new_tonight` state; the
+  laundry item cites only `review-laundry-leak`, has `fyi` priority and
+  `new_tonight` state. Neither item may combine the two refs or claim the other
+  location's statement/status. The HTTP/API regression must POST the same valid
+  two-event fixture to `POST /handover` and assert HTTP success, the same two
+  independent item/ref/state/priority results, and no combined item. At both
+  boundaries assert that each referenced `sources[ref].text` equals its exact
+  original description above, and that no ref is unresolved or cross-attributed.
+   Record the focused local and HTTP/API regression commands and results, then
+   run and record `npm test` and `npm run build`; all must pass before completion.
+- **Implementation / test evidence:** Non-corridor leaks now use the same
+  conservative room/guest/source-specific identity fallback as other issue
+  categories instead of a generic `leak:corridor` key. Corridor landmark
+  normalization remains intact. Removed the blanket priority escalation for
+  every leak; explicitly room/corridor-located leak reports still qualify for
+  `act`, while the BE-R1 unlocated kitchen issue is `pending` and resolved
+  laundry issue is `fyi`. Added local reconciliation and HTTP `POST /handover`
+  regressions using the exact BE-R1 event descriptions. Both assert two
+  independent `new_tonight` items, their expected priorities, exact own-only
+  refs/text, and that each source reference resolves to the corresponding
+  original description.
+  - `npx tsx --test --test-name-pattern='BE-R1 keeps unlocated kitchen and laundry leaks independent and grounded' test/reconcile.test.ts` — PASS (1 focused local regression).
+  - `npx tsx --test --test-name-pattern='BE-R1 POST /handover keeps unlocated kitchen and laundry leaks independent' test/app.test.ts` — PASS (1 focused HTTP/API regression; HTTP 200).
+  - `npm test` — PASS (25 backend tests).
+  - `npm run build` — PASS (TypeScript backend build).
+  - An initial full-suite run caught a compatibility assertion requiring existing
+    `act` priority for a room-located leak. Priority handling was narrowed to
+    preserve that located/corridor behavior while meeting the BE-R1 pending
+    expectation; the final focused tests, full suite, and build all pass.
+  - Files changed for BE-09: `src/reconcile.ts`, `test/reconcile.test.ts`,
+    `test/app.test.ts`, `docs/TASKS/FEAT-001.md` (BE-09 only), and
+    `docs/CHANGELOG/FEAT-001.md`. No API contract, requirements, architecture,
+    supplied data, other task status, `/PROJECT/package.json`, project state,
+    or Tester/Reviewer report was changed.
+
 ## Frontend Tasks
 
 ### FEAT-001-FE-04 — Establish the authorized frontend foundation
@@ -493,6 +551,40 @@ Status: COMPLETED
   - `npm run typecheck:frontend` — PASS; `npm run build:frontend` — PASS.
   - The supplied input files were read only and not modified. No browser
     automation/E2E check was run.
+  - Frontend Ready reconfirmation after BE-08 (no Frontend remediation task
+    assigned): `npm run test:frontend -- -t "loads the supplied sample unchanged"`
+    — PASS (1 sample-data frontend/API integration test; submits both target
+    mornings to the current Express app); `npm run test:frontend` — PASS (14
+    tests); `npm run typecheck:frontend` — PASS; `npm run build:frontend` —
+    PASS; `npm run build` — PASS; `npx tsx --test
+    --test-name-pattern='corridor leak resolves|booking-name mismatch'
+    test/reconcile.test.ts` — PASS (2 focused sample regressions). Also ran the
+    compiled local API (`PORT=43993 node dist/src/server.js`) with a Node
+    `fetch` smoke harness posting unchanged sample input for both mornings and
+    checking contract fields and every source ref. Both returned HTTP 200:
+    May 29 returned 11 items/18 sources/1 warning with exactly one
+    `newly_resolved` corridor leak item grounded by `evt_0008`, `prose-005`,
+    and `evt_0013`; May 30 returned 16 items/24 sources/2 warnings with no
+    stale open leak. On both dates `evt_0006` remained a distinct item citing
+     only itself, was excluded from immigration/passport reporting refs, and
+     every response ref resolved. No frontend defect was found and no source
+     code was changed.
+  - Frontend Ready reconfirmation after BE-09 (no Frontend remediation task
+    assigned): `npm run test:frontend -- -t 'submits all required data|loads the supplied sample unchanged'`
+    — PASS (2 integration tests; the live Express app receives both supplied
+    mornings and the existing UI renders API item/source evidence);
+    `npm run test:frontend` — PASS (14 tests); `npm run typecheck:frontend` —
+    PASS; `npm run build:frontend` — PASS; `npm run build` — PASS. Compiled
+    local API smoke used `node --input-type=module -e` to launch
+    `dist/src/server.js` on port 45892 and POST the unchanged supplied input for
+    both mornings: 2026-05-29 — HTTP 200, 11 items/18 sources/1 warning, all
+    refs resolved; 2026-05-30 — HTTP 200, 16 items/24 sources/2 warnings, all
+    refs resolved. The same compiled endpoint returned HTTP 200 for the BE-R1
+    kitchen/laundry fixture with two independent `new_tonight` items, expected
+    `pending`/`fyi` priorities, own-only refs, and exact source text. No frontend
+    defect or blocker was found; no application source was changed.
+    `npx tsx --test --test-name-pattern='BE-R1 POST /handover keeps unlocated kitchen and laundry leaks independent' test/app.test.ts`
+    — PASS (1 focused API regression).
 
 ### FEAT-001-INT-03 — Compose and verify runnable app integration
 
@@ -527,7 +619,7 @@ Status: COMPLETED
 
 ### FEAT-001-INT-04 — Deploy browser and API; verify live handover with curl
 
-Status: PENDING
+Status: BLOCKED
 - **Owner:** Backend Developer
 - **Dependencies:** FEAT-001-BE-05, FEAT-001-FE-01, FEAT-001-FE-02,
   FEAT-001-FE-03, FEAT-001-INT-01, FEAT-001-INT-02, and FEAT-001-INT-03;
@@ -556,16 +648,73 @@ Status: PENDING
   status/schema check, and outcome for Tester. Tester integration/E2E checks are
   a separate post-readiness gate after both developers report Ready, followed
   by Reviewer; do not mark Tester verification complete from this task.
-- **Implementation / test evidence:** PENDING as required by the task while
-  deployment/live-URL/remote-`curl` deliverables are unfinished. The owner has
-  selected a personal server/endpoint; access is deferred until this task begins.
-  Under the time-boxed local-QA sequencing exception, no deployment, public URL
-  verification, or deployed `curl` check was attempted. Keep this task pending;
-  local test/smoke results do not satisfy its acceptance criteria.
+- **Implementation / test evidence:** The prior deployment smoke verification
+  (browser/API URLs, sample mornings, schema/source refs, malformed JSON, empty
+  input, and browser-to-API behavior) was performed against a deployment before
+  BE-09 and is retained as historical evidence only. Tester has since reproduced
+  DEF-BE-R1-LIVE-01 at canonical `POST
+  https://api.vouch.bataksi.web.id/handover`: the live API is stale and does not
+  meet BE-09. Current deployment acceptance is therefore not met.
+  - Exact two-event reproduction reported by Tester for `morningDate:
+    "2026-05-30"`, `hotel.timezone: "+08:00"`, and empty `proseText`:
+
+    ```json
+    {
+      "hotel": { "id": "lumen-sg", "name": "Lumen Hotel", "timezone": "+08:00" },
+      "events": [
+        {
+          "id": "review-kitchen-leak",
+          "timestamp": "2026-05-30T01:10:00+08:00",
+          "type": "maintenance",
+          "description": "Water leak by the kitchen remains unresolved.",
+          "status": "pending"
+        },
+        {
+          "id": "review-laundry-leak",
+          "timestamp": "2026-05-30T02:10:00+08:00",
+          "type": "maintenance",
+          "description": "Water leak in the laundry was resolved.",
+          "status": "resolved"
+        }
+      ],
+      "proseText": "",
+      "morningDate": "2026-05-30"
+    }
+    ```
+
+    Tester observed HTTP 200 but one combined item: text
+    `Water leak in the laundry was resolved.`, priority `act`, state
+    `new_tonight`, refs `["review-kitchen-leak", "review-laundry-leak"]`.
+    Both source IDs were in the source map with their exact input descriptions,
+    but the issues were incorrectly merged and the kitchen's required `pending`
+    item was absent. This is a semantic BE-R1 failure despite HTTP success.
+  - Current local BE-09 behavior was independently rechecked; the following
+    local commands all pass and do not test or establish the deployed build:
+
+    ```sh
+    npx tsx --test --test-name-pattern='BE-R1 keeps unlocated kitchen and laundry leaks independent and grounded' test/reconcile.test.ts
+    npx tsx --test --test-name-pattern='BE-R1 POST /handover keeps unlocated kitchen and laundry leaks independent' test/app.test.ts
+    npm test
+    npm run build
+    ```
+
+    Results: both focused tests — PASS (one each); `npm test` — PASS (25
+    backend tests); `npm run build` — PASS. Local API regression returned HTTP
+    200 with exactly two own-source `new_tonight` items: kitchen `pending`,
+    laundry `fyi`; each item text and source text match its own event. The full
+    suite/build passed for local code only.
+  - **Status/blocker:** BLOCKED until an owner-authorized updated deployment is
+    live and the canonical API is reverified against this exact fixture (and
+    required browser/API delivery checks). The owner has not provided the secure
+    deployment access method in this conversation. Owner action required:
+    arrange/authorize the updated deployment through the owner's secure method;
+    do not send credentials or secrets here. No deployment or credential access
+    was attempted by this update. INT-06 remains PENDING until the owner pushes
+    final artifacts and repository handoff is verified.
 
 ### FEAT-001-INT-05 — Produce the assessment decision record and AI conversation export
 
-Status: BLOCKED
+Status: COMPLETED
 - **Owner:** Backend Developer
 - **Dependencies:** FEAT-001-BE-01 through FEAT-001-BE-05 and
   FEAT-001-INT-01 through FEAT-001-INT-03; actual implementation/test command
@@ -591,17 +740,20 @@ Status: BLOCKED
   secrets. A reviewer can locate both artifacts from the repository. If no
   genuine session export is available, record the exact missing input and keep
   this task pending rather than inventing evidence.
-- **Implementation / test evidence:** Added root `DECISIONS.md` with the
-  implementation/design choices, reconciliation and grounding approach, verified
-  current-session AI-assisted claim, actual test evidence available in task
-  records, follow-up work, surprise, and limitations. INT-03 and its recorded
-  prerequisites are complete. This task remains BLOCKED and deferred at the
-  owner's direction until the owner supplies one genuine, readable AI-session
-  transcript export (paste or screenshot) from an actual session, with secrets
-  removed. No export was fabricated or reconstructed. The original focused
-  session's start/stop times were not recorded in the supplied evidence and
-  cannot honestly be reconstructed; that gap is explicitly stated in
-  `DECISIONS.md` rather than filled with invented times.
+- **Implementation / test evidence:** `DECISIONS.md` records what was built and
+  deliberately skipped, cross-night reconciliation, evidence grounding and
+  uncertainty handling, AI assistance and a verified claim with actual commands
+  and results, hours 3–6 work, a surprise, unfinished work, and unseen-input
+  limitations. Verified the owner-supplied genuine AI session exports by opening
+  both files as images and visually checking the readable conversation content
+  for credentials/secrets; neither showed any. `file` and ImageMagick `identify`
+  reported both as readable PNGs, 1905×975:
+  `docs/AI_CONVERSATION_EXPORT_1.png` and
+  `docs/AI_CONVERSATION_EXPORT_2.png`. These are supplied local artifacts, not
+  committed yet; INT-06 tracks owner commit/push and repository handoff. The
+  original focused session's start/stop times were not recorded and remain
+  explicitly unknown in `DECISIONS.md`; no times were invented. No transcript
+  or image was fabricated or reconstructed.
 
 ### FEAT-001-INT-06 — Verify repository handoff and assemble submission references
 
@@ -626,8 +778,13 @@ Status: PENDING
   Record the actual verification results. If remote access, reviewer visibility,
   or commit rights are unavailable, leave this task pending and identify the
   owner action needed.
-- **Implementation / test evidence:** PENDING on INT-04 and INT-05. The local-QA
-  sequencing exception does not satisfy either dependency. No commit, push,
-  reviewer-accessibility check, or deployment-reference assembly was performed;
-  verify owner access/remote visibility only after those dependencies are
-  complete and the owner authorizes repository actions.
+- **Implementation / test evidence:** INT-04 is BLOCKED pending an owner-
+  authorized updated deployment and current live verification; its historical
+  prior-deployment smoke evidence is stale for BE-09. INT-05 remains COMPLETED
+  with its previously recorded genuine-export evidence. INT-06 remains PENDING:
+  the owner has not yet pushed the final artifacts, and repository
+  handoff/reviewer accessibility, full-history retention, and final reference
+  assembly have not been verified. No commit or push was performed. Keep INT-06
+  PENDING until the owner pushes final artifacts and repository handoff is
+  verified; the owner must authorize/complete that handoff verification before
+  this task can be marked complete.
