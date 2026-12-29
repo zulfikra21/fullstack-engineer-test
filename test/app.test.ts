@@ -1,0 +1,122 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createServer, type Server } from "node:http";
+import { createApp, type DiagnosticRecord } from "../src/app.js";
+
+const requestBody = {
+  hotel: { id: "lumen-sg", name: "Lumen Hotel", timezone: "+08:00" },
+  events: [{
+    id: "evt-1",
+    timestamp: "2026-05-30T01:00:00+08:00",
+    type: "maintenance",
+    description: "Aircon remains out of order.",
+    status: "unresolved",
+  }],
+  proseText: "",
+  morningDate: "2026-05-30",
+};
+
+async function withServer<T>(app: ReturnType<typeof createApp>, run: (url: string) => Promise<T>): Promise<T> {
+  const server: Server = createServer(app);
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address();
+  if (!address || typeof address === "string") throw new Error("Test server did not bind a TCP port");
+  try {
+    return await run(`http://127.0.0.1:${address.port}`);
+  } finally {
+    await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+  }
+}
+
+test("POST /handover returns the contract and source map with structured non-source logs", async () => {
+  const logs: DiagnosticRecord[] = [];
+  const app = createApp({ log: (record) => logs.push(record) });
+  await withServer(app, async (url) => {
+    const response = await fetch(`${url}/handover`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(requestBody),
+    });
+    assert.equal(response.status, 200);
+    const body = await response.json() as {
+      morningDate: string;
+      items: Array<{ text: string; priority: string; state: string; refs: string[] }>;
+      sources: Record<string, { text: string }>;
+      warnings: string[];
+    };
+    assert.equal(body.morningDate, requestBody.morningDate);
+    assert.ok(Array.isArray(body.items));
+    assert.ok(body.items.length > 0);
+    assert.equal(typeof body.sources["evt-1"]?.text, "string");
+    for (const item of body.items) {
+      assert.ok(item.text);
+      assert.ok(["act", "pending", "fyi"].includes(item.priority));
+      assert.ok(["still_open", "newly_resolved", "new_tonight", "resolved_earlier"].includes(item.state));
+      for (const ref of item.refs) assert.equal(typeof body.sources[ref]?.text, "string");
+    }
+    assert.deepEqual(body.warnings, []);
+  });
+  assert.ok(logs.some((record) => record.event === "handover_processing" && record.hotelId === "lumen-sg" && record.morningDate === "2026-05-30"));
+  assert.ok(logs.some((record) => record.event === "handover_completed"));
+  assert.ok(!JSON.stringify(logs).includes(requestBody.events[0]!.description));
+});
+
+test("empty feed returns a warning; invalid JSON and request errors use safe 400 envelopes", async () => {
+  const logs: DiagnosticRecord[] = [];
+  const app = createApp({ log: (record) => logs.push(record) });
+  await withServer(app, async (url) => {
+    const empty = await fetch(`${url}/handover`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ ...requestBody, events: [] }),
+    });
+    assert.equal(empty.status, 200);
+    const emptyBody = await empty.json() as { warnings: string[]; items: unknown[] };
+    assert.deepEqual(emptyBody.items, []);
+    assert.ok(emptyBody.warnings.some((warning) => warning.includes("No input received")));
+
+    const malformed = await fetch(`${url}/handover`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{broken",
+    });
+    assert.equal(malformed.status, 400);
+    assert.deepEqual(await malformed.json(), {
+      error: { code: "INVALID_JSON", message: "Request body must contain valid JSON" },
+    });
+
+    const invalid = await fetch(`${url}/handover`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ ...requestBody, morningDate: "2026-02-30" }),
+    });
+    assert.equal(invalid.status, 400);
+    const invalidBody = await invalid.json() as { error: { code: string; message: string } };
+    assert.equal(invalidBody.error.code, "INVALID_REQUEST");
+    assert.ok(!JSON.stringify(invalidBody).includes("stack"));
+  });
+  assert.ok(logs.some((record) => record.failureReason === "INVALID_JSON"));
+  assert.ok(logs.some((record) => record.failureReason === "INVALID_REQUEST"));
+});
+
+test("generation failures return 500, never empty success, and logs omit errors/source data", async () => {
+  const logs: DiagnosticRecord[] = [];
+  const app = createApp({
+    log: (record) => logs.push(record),
+    generate: () => { throw new Error("secret stack and full source text must not leak"); },
+  });
+  await withServer(app, async (url) => {
+    const response = await fetch(`${url}/handover`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(requestBody),
+    });
+    assert.equal(response.status, 500);
+    assert.deepEqual(await response.json(), {
+      error: { code: "HANDOVER_GENERATION_FAILED", message: "Unable to generate handover" },
+    });
+  });
+  assert.ok(logs.some((record) => record.failureReason === "HANDOVER_GENERATION_FAILED" && record.stage === "generation"));
+  assert.ok(!JSON.stringify(logs).includes("secret stack"));
+  assert.ok(!JSON.stringify(logs).includes(requestBody.events[0]!.description));
+});
