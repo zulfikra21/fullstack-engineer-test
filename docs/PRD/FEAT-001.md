@@ -69,6 +69,14 @@ behind each statement without relying on unsupported assumptions.
 - Complete the assessment deliverables in `BRIEF.md`, including a deployed
   browser and API reachable with a sample `curl` command, a `DECISIONS.md`
   record, and one AI conversation export.
+- All assessment deliverables in `BRIEF.md` remain required and are not waived,
+  including deployed browser and API URLs, a sample `curl` command, and a
+  genuine AI conversation export from an actual session.
+- The owner authorized a time-boxed sequencing exception for local Tester
+  validation of the implemented application before INT-04 and INT-05 are
+  complete. This exception changes only the timing of that validation; it does
+  not change feature scope or waive any assessment deliverable. INT-04 and
+  INT-05 remain deferred and unfinished and must not be marked COMPLETED.
 
 # Out Of Scope
 

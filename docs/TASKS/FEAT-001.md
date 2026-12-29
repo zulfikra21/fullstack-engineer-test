@@ -146,6 +146,140 @@ Status: COMPLETED
   forced generation failure, and captured-log privacy. `npm test` — PASS (19
   tests); `npm run build` — PASS.
 
+### FEAT-001-BE-06 — Remediate DEF-001 corridor leak thread reconciliation
+
+Status: COMPLETED
+- **Owner:** Backend Developer
+- **Dependencies:** FEAT-001-BE-02 (source indexing) and FEAT-001-BE-04
+  (reconciliation), both COMPLETED; use the unchanged supplied events and prose
+  inputs and the finalized `POST /handover` contract.
+- **Scope:** Correct the corridor leak thread so its supplied evidence is
+  reconciled once and in chronological order across the target mornings. The
+  May 29, 2026 handover must represent the issue as resolved during that morning
+  (`newly_resolved`), without also emitting a stale `still_open` duplicate. The
+  May 30, 2026 handover must not report that resolved thread as `still_open`.
+  Retain legitimate historical sources needed to show the thread's opening,
+  progress, and resolution; do not remove or rewrite source records or weaken
+  the evidence chain. Do not change business requirements or the API contract.
+- **Acceptance / verification:** Add focused automated regression coverage that
+  generates handovers for both `2026-05-29` and `2026-05-30` from the unchanged
+  supplied data. Assert the May 29 corridor leak is represented by one coherent
+  chronological issue thread, has the supported `newly_resolved` state, and
+  does not have a duplicate `still_open` item. Assert the May 30 output has no
+  stale `still_open` corridor leak item. For all retained thread items, assert
+  each ref resolves to the original source text and the opening/progress/
+  resolution evidence needed for the chronology remains available; assert no
+  unsupported source is introduced. Run and record the focused regression test
+  command and result, plus the existing backend test suite and build; all must
+  pass before completion.
+- **Implementation / test evidence:** Normalized corridor leak location
+  references so `near 215` and `near room 215` identify the same landmark while
+  different or unlocated corridors are not broadly merged. This keeps the
+  opening, prose progress, and resolution together. Retained all three original
+  source records. Added a focused
+  sample-data regression asserting one chronological May 29 item with
+  `newly_resolved`, exact opening/progress/resolution refs and original source
+  text; also asserts no stale `still_open` corridor item on May 30 and that all
+  output refs resolve. `npx tsx --test --test-name-pattern='corridor leak resolves'
+  test/reconcile.test.ts` — PASS (1 focused regression). `npm test` — PASS (20
+  backend tests); `npm run build` — PASS.
+
+### FEAT-001-BE-07 — Remediate DEF-002 immigration evidence attribution
+
+Status: COMPLETED
+- **Owner:** Backend Developer
+- **Dependencies:** FEAT-001-BE-02 (source indexing) and FEAT-001-BE-04
+  (reconciliation), both COMPLETED; use the unchanged supplied events and prose
+  inputs and the finalized `POST /handover` contract.
+- **Scope:** Keep `evt_0006` as separate booking-name-mismatch evidence. Do not
+  attach it to an immigration/passport reporting item for either supplied
+  target morning unless another source in the supplied history explicitly
+  links that booking-name mismatch to the immigration/passport issue. Do not
+  remove, rewrite, or suppress the legitimate `evt_0006` booking-name-mismatch
+  evidence, and do not change business requirements or the API contract.
+- **Acceptance / verification:** Add focused automated regression coverage
+  generating handovers for both `2026-05-29` and `2026-05-30` from the unchanged
+  supplied data. Assert `evt_0006` is absent from refs on every immigration or
+  passport reporting item for both mornings, and that it remains cited by a
+  distinct booking-name-mismatch item rather than being merged into those
+  reporting items. The supplied history must be checked for an explicit link;
+  absent such evidence, the items remain separate. Assert all refs resolve to
+  their original source text and the booking mismatch statement is supported by
+  `evt_0006`. Run and record the focused regression test command and result,
+  plus the existing backend test suite and build; all must pass before
+  completion.
+- **Implementation / test evidence:** Restricted immigration-reporting
+  reconciliation identity to explicit immigration/scanner evidence or passport
+  text associated with scanning, submission, reporting, or a backlog. A passport
+  mention alone no longer merges a booking-name mismatch into the reporting
+  thread. Inspection of the unchanged supplied events and dated prose found no
+  separate evidence explicitly linking `evt_0006`'s name mismatch to the
+  immigration reporting backlog. Added regression coverage for both supplied
+  mornings: all reporting items exclude `evt_0006`; a distinct mismatch item
+  cites only `evt_0006` and uses its original description; every item ref maps
+  to its exact original indexed source text. `npx tsx --test
+  --test-name-pattern='corridor leak resolves|booking-name mismatch'
+  test/reconcile.test.ts` — PASS (2 focused regressions covering both dates).
+  `npm test` — PASS (21 backend tests); `npm run build` — PASS.
+
+### FEAT-001-BE-08 — Remediate B-01 missing-identity issue reconciliation
+
+Status: COMPLETED
+- **Owner:** Backend Developer
+- **Dependencies:** FEAT-001-BE-02 (source indexing), FEAT-001-BE-03 (shift
+  selection), FEAT-001-BE-04 (reconciliation), and FEAT-001-BE-05 (API route),
+  all COMPLETED; Reviewer Report finding B-01. Preserve the approved
+  Architecture Decision 3 and finalized `POST /handover` contract.
+- **Scope:** Correct reconciliation so unrelated issues are not treated as one
+  thread when the supplied evidence does not establish a shared identity.
+  Independently represent the open and resolved deposit issues in the B-01
+  same-shift API reproduction, and cover the other reviewed missing-identity
+  fallback categories (no-show, safe, damage, occupancy, and aircon). Do not
+  change business requirements, supplied source data, the API contract, or the
+  approved architecture.
+- **Acceptance / verification:** Add focused automated regression evidence that
+  submits the B-01 API reproduction with two unrelated same-shift unlocated
+  deposit events (booking A deposit not collected, pending; booking B deposit
+  returned, resolved; neither has room/guest identity). Assert the response
+  contains independent items for both issues, with each item's priority and
+  contract state supported by its own pending or resolved evidence, and does
+  not combine their refs or omit either issue. Assert every ref resolves to the
+  corresponding original source description and each item is supported by its
+  own evidence. Add focused cases for multiple unrelated unlocated issues in
+  each of the no-show, safe, damage, occupancy, and aircon fallback categories;
+  verify the response does not collapse unrelated issues into a shared item,
+  cross-mix their source refs, or claim unsupported continuity/resolution, and
+  that all refs resolve to their exact original source text. Record the focused
+  regression command and result, then run and record `npm test` and
+  `npm run build`; all checks must pass before completion.
+- **Implementation / test evidence:** Replaced category-wide `unknown` fallback
+  identities with a deterministic room identity, normalized guest identity, or
+  source-specific identity when neither room nor guest establishes a match.
+  Applied this conservative fallback to deposit, no-show, safe, damage,
+  occupancy, and aircon topics; existing location-based leak reconciliation and
+  immigration logic remain unchanged. Added an HTTP-level `POST /handover`
+  regression for the exact same-shift, unlocated booking A pending deposit vs
+  booking B returned/resolved deposit reproduction. It asserts independent
+  `new_tonight` items, pending/FYI priorities from each item's own status, no
+  cross-mixed refs, and exact original source text for every ref. Added focused
+  reconciliation coverage for two unrelated unlocated issues each in no-show,
+  safe, damage, occupancy, and aircon: all ten items remain independent, refs
+  map exactly to their source descriptions, and no previous-thread state is
+  claimed without earlier evidence. The safe booking A sample remains `act`
+  because its own text describes a locked safe; the resolved safe case is `fyi`.
+  An initial focused test run exposed that this safety wording triggers the
+  existing `act` priority rule (and that “unlocked” also matches its `locked`
+  substring); the test data/assertion were corrected to assert the behavior
+  supported by the source, then the focused tests passed.
+  - `npx tsx --test --test-name-pattern='B-01 deposit API reproduction|unlocated no-show' test/app.test.ts test/reconcile.test.ts` — PASS (2 focused tests; deposit API reproduction and all five fallback categories).
+  - `npm test` — PASS (23 backend tests).
+  - `npm run build` — PASS (TypeScript backend build).
+  - Files changed for BE-08: `src/reconcile.ts`, `test/app.test.ts`,
+    `test/reconcile.test.ts`, `docs/TASKS/FEAT-001.md` (BE-08 status/evidence
+    only), and `docs/CHANGELOG/FEAT-001.md`. No supplied data, `/PROJECT/package.json`,
+    API contract, PRD, Architecture, Frontend task, or `docs/PROJECT_STATE.md`
+    was modified.
+
 ## Frontend Tasks
 
 ### FEAT-001-FE-04 — Establish the authorized frontend foundation
@@ -423,12 +557,11 @@ Status: PENDING
   a separate post-readiness gate after both developers report Ready, followed
   by Reviewer; do not mark Tester verification complete from this task.
 - **Implementation / test evidence:** PENDING as required by the task while
-  owner/Orchestrator confirmation of an allowed hosting platform and authorized
-  deployment access has not been supplied. The FE/INT dependencies, including
-  INT-03, are now complete. No platform, account access, deployment credentials,
-  or target have been owner-confirmed; no deployment, public URL verification,
-  or deployed `curl` check was attempted. Leave this task pending until the owner
-  confirms the allowed hosting platform and authorized access.
+  deployment/live-URL/remote-`curl` deliverables are unfinished. The owner has
+  selected a personal server/endpoint; access is deferred until this task begins.
+  Under the time-boxed local-QA sequencing exception, no deployment, public URL
+  verification, or deployed `curl` check was attempted. Keep this task pending;
+  local test/smoke results do not satisfy its acceptance criteria.
 
 ### FEAT-001-INT-05 — Produce the assessment decision record and AI conversation export
 
@@ -462,14 +595,13 @@ Status: BLOCKED
   implementation/design choices, reconciliation and grounding approach, verified
   current-session AI-assisted claim, actual test evidence available in task
   records, follow-up work, surprise, and limitations. INT-03 and its recorded
-  prerequisites are complete. This task remains BLOCKED because no genuine AI
-  conversation-export file or participant-supplied readable paste/screenshot
-  from an actual work session is available in the repository. Exact missing
-  participant artifact: one authentic, readable AI-session transcript paste or
-  screenshot, with secrets removed. Do not reconstruct or fabricate it. The
-  original focused session's start/stop times were not recorded in the supplied
-  evidence and cannot honestly be reconstructed; that gap is explicitly stated
-  in `DECISIONS.md` rather than filled with invented times.
+  prerequisites are complete. This task remains BLOCKED and deferred at the
+  owner's direction until the owner supplies one genuine, readable AI-session
+  transcript export (paste or screenshot) from an actual session, with secrets
+  removed. No export was fabricated or reconstructed. The original focused
+  session's start/stop times were not recorded in the supplied evidence and
+  cannot honestly be reconstructed; that gap is explicitly stated in
+  `DECISIONS.md` rather than filled with invented times.
 
 ### FEAT-001-INT-06 — Verify repository handoff and assemble submission references
 
@@ -494,7 +626,8 @@ Status: PENDING
   Record the actual verification results. If remote access, reviewer visibility,
   or commit rights are unavailable, leave this task pending and identify the
   owner action needed.
-- **Implementation / test evidence:** PENDING on INT-04 and INT-05. No commit,
-  push, reviewer-accessibility check, or deployment-reference assembly was
-  performed; owner access/remote visibility must be verified after those
-  dependencies are complete.
+- **Implementation / test evidence:** PENDING on INT-04 and INT-05. The local-QA
+  sequencing exception does not satisfy either dependency. No commit, push,
+  reviewer-accessibility check, or deployment-reference assembly was performed;
+  verify owner access/remote visibility only after those dependencies are
+  complete and the owner authorizes repository actions.

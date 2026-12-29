@@ -61,6 +61,60 @@ test("POST /handover returns the contract and source map with structured non-sou
   assert.ok(!JSON.stringify(logs).includes(requestBody.events[0]!.description));
 });
 
+test("B-01 deposit API reproduction keeps unlocated pending and resolved bookings independent", async () => {
+  const events = [
+    {
+      id: "deposit-booking-a",
+      timestamp: "2026-05-30T01:10:00+08:00",
+      type: "deposit",
+      description: "Deposit for booking A was not collected.",
+      status: "pending",
+    },
+    {
+      id: "deposit-booking-b",
+      timestamp: "2026-05-30T02:10:00+08:00",
+      type: "deposit",
+      description: "Deposit for booking B was returned.",
+      status: "resolved",
+    },
+  ];
+  const app = createApp();
+  await withServer(app, async (url) => {
+    const response = await fetch(`${url}/handover`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ ...requestBody, events }),
+    });
+    assert.equal(response.status, 200);
+    const body = await response.json() as {
+      items: Array<{ text: string; priority: string; state: string; refs: string[] }>;
+      sources: Record<string, { text: string }>;
+    };
+
+    const bookingA = body.items.filter(({ refs }) => refs.includes("deposit-booking-a"));
+    const bookingB = body.items.filter(({ refs }) => refs.includes("deposit-booking-b"));
+    assert.equal(bookingA.length, 1, "the open booking A deposit is represented once");
+    assert.equal(bookingB.length, 1, "the resolved booking B deposit is represented once");
+    assert.deepEqual(bookingA[0]!.refs, ["deposit-booking-a"]);
+    assert.deepEqual(bookingB[0]!.refs, ["deposit-booking-b"]);
+    assert.equal(bookingA[0]!.priority, "pending");
+    assert.equal(bookingA[0]!.state, "new_tonight");
+    assert.equal(bookingB[0]!.priority, "fyi");
+    assert.equal(bookingB[0]!.state, "new_tonight");
+    assert.equal(bookingA[0]!.text, events[0]!.description);
+    assert.equal(bookingB[0]!.text, events[1]!.description);
+    assert.equal(body.sources["deposit-booking-a"]?.text, events[0]!.description);
+    assert.equal(body.sources["deposit-booking-b"]?.text, events[1]!.description);
+    for (const item of body.items) {
+      for (const ref of item.refs) {
+        const event = events.find(({ id }) => id === ref);
+        assert.ok(event, `unexpected/unattributed source ${ref}`);
+        assert.equal(body.sources[ref]?.text, event.description);
+      }
+    }
+  });
+});
+
 test("empty feed returns a warning; invalid JSON and request errors use safe 400 envelopes", async () => {
   const logs: DiagnosticRecord[] = [];
   const app = createApp({ log: (record) => logs.push(record) });

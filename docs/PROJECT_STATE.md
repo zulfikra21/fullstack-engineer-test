@@ -10,29 +10,38 @@ Last updated: 2026-12-29
 - Architecture: docs/ARCHITECTURE/FEAT-001.md
 - Tasks: docs/TASKS/FEAT-001.md
 - Changelog: docs/CHANGELOG/FEAT-001.md
+- Test Report: docs/TEST_REPORT/FEAT-001.md
+- Review Report: docs/REVIEW_REPORT/FEAT-001.md
 
 ## Feature Status
 
-Blocked
+In Progress
 
 ## Workflow Stage
 
-Frontend Ready is received and validated. Backend completed INT-03 but reported Backend Blocked; it is not Ready. Tester has not started and remains gated until both Backend Ready and Frontend Ready are validated.
+Reviewer reported FAIL for the local implemented scope with finding B-01, assigned to Backend Developer. Architect added FEAT-001-BE-08 as the new Backend-owned remediation task; existing completed tasks remain unchanged. After remediation and focused tests, revalidate Backend Ready and Frontend Ready, rerun affected Tester checks, then return to Reviewer. The owner-approved local-QA exception remains active; INT-04/05/06 remain required, deferred, and unfinished.
 
-## Validated Implementation Evidence
+## Active Review Finding
 
-- Backend Tasks FEAT-001-BE-01 through BE-05 and INT-03 are marked COMPLETED. Backend reports `npm test` (19 tests), `npm run build`, and a local Vite-to-Express smoke check passing.
-- Frontend Tasks FEAT-001-FE-04, FE-01 through FE-03, and Frontend-owned Integration Tasks INT-01 and INT-02 are marked COMPLETED. Frontend reports 14 frontend tests, frontend typecheck/build, backend tests/build, and a local proxy smoke check passing. No real-browser/E2E check has been reported.
-- INT-04 remains PENDING. Owner selected a personal server/endpoint, but deployment access will be authorized later when the task begins; no deployment or live verification is authorized yet.
-- INT-05 is BLOCKED pending a genuine readable AI conversation export from an actual session. `DECISIONS.md` exists; the original focused-session start/stop times were not recorded.
-- INT-06 remains PENDING on INT-04, INT-05, and repository owner commit/push authorization.
-- Owner reviewed the reported ancestor `/PROJECT/package.json` side effect and directed that it remain untouched and excluded from assessment work.
-- The reviewer-facing repository is `https://github.com/zulfikra21/fullstack-engineer-test`, is reported publicly accessible but empty; local assessment changes have not been pushed. The owner has not selected either offered commit/push authorization option.
+- B-01 — High severity: unrelated unlocated deposit issues can merge into one item with mixed refs, omitting an independently open issue. **Owner:** Backend Developer. **Task:** FEAT-001-BE-08. **Status:** Open; remediation assigned, task PENDING.
+
+## Previously Resolved Owner-Reported Defects
+
+- DEF-001 — Corridor leak stale duplicate: FEAT-001-BE-06 is COMPLETED, with focused tests covering both mornings.
+- DEF-002 — Unrelated immigration reference `evt_0006`: FEAT-001-BE-07 is COMPLETED, with focused tests covering both mornings.
+- No previously completed task status was reset.
+
+## QA and Deferred Deliverables
+
+- Tester PASS is scoped to the local implemented application under the owner's sequencing exception: 42 checks (35 automated and 7 MCP Playwright E2E), 0 failed checks, and 0 defects in the tested scope. Deferred tasks are explicitly not verified.
+- INT-04 remains PENDING/owner-deferred until deployment access, deployment, externally reachable browser/API URLs, and deployed `curl` verification are complete.
+- INT-05 remains BLOCKED/owner-deferred until a genuine readable, redacted AI conversation export from an actual session is supplied. `DECISIONS.md` exists; original focused-session start/stop times were not recorded.
+- INT-06 remains PENDING on INT-04, INT-05, and explicit repository commit/push authorization. Reviewer-facing repository is `https://github.com/zulfikra21/fullstack-engineer-test`, reported public but empty; no local changes were pushed.
+- These deliverables remain required by BRIEF.md and are not passed or completed by the QA exception. Feature cannot be marked Completed while they remain unresolved.
+- The owner directed that the ancestor `/PROJECT/package.json` remain untouched and excluded from assessment work. No commit/push is authorized.
 
 ## Blockers / Next Action
 
-- No independent unfinished task is currently unblocked. Keep INT-04 pending until the owner provides secure deployment access, deployment is completed, and external browser/API plus `curl` checks succeed.
-- Keep INT-05 blocked until the owner supplies a genuine readable, redacted AI conversation paste or screenshot. Do not reconstruct or fabricate it.
-- INT-06 must remain pending until INT-04 and INT-05 are complete and the owner explicitly selects whether Backend may commit/push the required assessment artifacts to the named personal repository. No commit or push is authorized by the current message.
-- Do not modify or restore `/PROJECT/package.json`, and do not include it in assessment artifacts.
-- No Backend Ready signal has been received; do not invoke Tester. Once INT-04/INT-05 and required INT-06 prerequisites are satisfied, Backend must complete owned tasks and report Ready before Tester may begin.
+- Backend Developer owns FEAT-001-BE-08. After completion, validate focused tests and both Backend Ready and Frontend Ready signals; Frontend must explicitly reconfirm readiness if no Frontend remediation is assigned.
+- After both readiness signals are validated, Tester must retest the affected reconciliation/API/browser behavior and relevant regression under the local-QA exception. Return to Reviewer afterward; do not skip either gate.
+- Keep INT-04/05/06 unfinished until their required access/artifacts/authorization are provided and verified. Do not mark the feature Completed until all required deliverables and Reviewer PASS are validated.

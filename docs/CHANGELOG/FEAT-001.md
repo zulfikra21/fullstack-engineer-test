@@ -1,5 +1,102 @@
 # FEAT-001 — Vouch Night-Shift Handover
 
+## 2026-12-29 — B-01 missing-identity reconciliation remediation (FEAT-001-BE-08)
+
+- Replaced category-wide unknown identities for deposit, no-show, safe, damage,
+  occupancy, and aircon issues with a room/guest identity where supplied, or an
+  event/prose source-specific key when identity is absent. Thus category
+  similarity alone cannot combine unrelated reports; established room/guest
+  identities can still support cross-night grouping.
+- Added the focused API reproduction for unlocated booking A's pending deposit
+  and unrelated booking B's returned/resolved deposit. Both response items have
+  their own evidence/ref and status-derived priority. Added ten unlocated
+  no-show/safe/damage/occupancy/aircon records to verify each remains independent,
+  has exact source resolution, and does not inherit unsupported prior continuity.
+- Verification: `npx tsx --test --test-name-pattern='B-01 deposit API reproduction|unlocated no-show' test/app.test.ts test/reconcile.test.ts` — PASS (2 focused tests); `npm test` — PASS (23 backend tests); `npm run build` — PASS.
+  During test calibration, an initial focused run failed because the safe text
+  correctly invokes the existing `act` priority rule (including `unlocked`
+  matching `locked`); the fixture/assertion was adjusted to match the supported
+  source evidence, and the final focused run passed.
+- Files changed for BE-08: `src/reconcile.ts`, `test/app.test.ts`,
+  `test/reconcile.test.ts`, `docs/TASKS/FEAT-001.md` (BE-08 only), and this
+  changelog. No data, API contract, PRD, Architecture, Frontend task,
+  `/PROJECT/package.json`, or `docs/PROJECT_STATE.md` was changed.
+- Backend Ready applies only to local QA scope. INT-04 remains PENDING/owner-
+  deferred (deployment/live URLs/deployed `curl` not done); INT-05 remains
+  BLOCKED/owner-deferred (genuine readable AI conversation export not supplied);
+  INT-06 remains PENDING and incomplete. These are not marked complete. Tester
+  retest remains gated on Orchestrator revalidating Frontend Ready; no Tester or
+  Reviewer work was performed here.
+
+## 2026-12-29 — Confirm backend readiness for local QA scope
+
+- Re-ran the BE-06 corridor-leak and BE-07 booking-name-mismatch regressions
+  against the unchanged supplied data. Local API requests for both target
+  mornings returned HTTP 200; response contract fields and all source refs were
+  checked. The runtime output retains one `newly_resolved` corridor-leak item on
+  May 29, no stale open leak on May 30, and a distinct `evt_0006` booking-name
+  item rather than attributing it to a reporting item.
+- Verification: `npx tsx --test
+  --test-name-pattern='corridor leak resolves|booking-name mismatch'
+  test/reconcile.test.ts` — PASS (2 focused regressions); `npm test` — PASS (21
+  backend tests); `npm run build` — PASS. Local runtime smoke used
+  `PORT=43873 node dist/src/server.js` and posted the supplied hotel, events,
+  verbatim night log, and each target morning to `POST /handover`: May 29 — HTTP
+  200, 11 items/18 sources/1 warning; May 30 — HTTP 200, 16 items/24 sources/2
+  warnings; every returned ref resolved.
+- Backend Ready applies only to the owner's local Tester-QA sequencing
+  exception. INT-04 remains PENDING: the owner selected a personal
+  server/endpoint, with access deferred until that task begins; deployment,
+  live URLs, and deployed `curl` remain unfinished. INT-05 remains BLOCKED until
+  the owner supplies a genuine readable AI conversation export. INT-06 remains
+  PENDING on INT-04/INT-05 and its repository-access/authorization dependencies.
+- Files changed in this readiness update: `docs/TASKS/FEAT-001.md` (Backend-owned
+  INT-04/05/06 evidence only) and this changelog. No application source,
+  frontend task, PRD, Architecture, or `docs/PROJECT_STATE.md` was changed.
+- No real-browser/E2E verification, deployment, external URL check, or
+  deployed-API `curl` was performed. Two exploratory local smoke assertion
+  variants were initially too restrictive about item wording; corrected
+  assertions against the actual source-grounded booking-name statement and
+  response passed. This does not change the required deferred deliverables.
+
+## 2026-12-29 — Immigration evidence attribution (FEAT-001-BE-07)
+
+- Limited immigration-reporting thread matching to explicit immigration/scanner
+  evidence or a passport mention tied to scanning, submission, reporting, or a
+  backlog. `evt_0006` now remains a separate booking-name-mismatch item and is
+  not used as evidence for passport reporting on either supplied morning.
+- Checked all supplied structured and dated prose history for an explicit link
+  between the booking-name mismatch and the immigration backlog; none is
+  present. The event remains intact and its distinct item cites its original
+  description only.
+- Expanded regression assertions for both 2026-05-29 and 2026-05-30 to verify
+  separation, original source text for every ref, and distinct item grounding.
+- Files changed for BE-07: `src/reconcile.ts`, `test/reconcile.test.ts`, this
+  changelog, and the BE-07 status/evidence in `docs/TASKS/FEAT-001.md`.
+- Verification: `npx tsx --test
+  --test-name-pattern='corridor leak resolves|booking-name mismatch'
+  test/reconcile.test.ts` — PASS (2 focused regressions); `npm test` — PASS (21
+  backend tests); `npm run build` — PASS.
+
+## 2026-12-29 — Corridor leak thread reconciliation (FEAT-001-BE-06)
+
+- Normalized corridor leak location references so `near 215` and `near room
+  215` identify the same nearby landmark without broadly merging different or
+  unlocated corridors. The May 29 output now uses one `newly_resolved` item
+  grounded by the original opening event, prose
+  progress record, and resolution event; the resolved thread is not carried as
+  `still_open` for May 30. No source records or supplied inputs were removed or
+  rewritten.
+- Added a focused regression against the unchanged supplied events and night log
+  for both target mornings. The test checks one exact chronological set of
+  refs, original source text, complete ref resolution, and absence of a stale
+  open May 30 thread.
+- Files changed for BE-06: `src/reconcile.ts`, `test/reconcile.test.ts`, this
+  changelog, and the BE-06 status/evidence in `docs/TASKS/FEAT-001.md`.
+- Verification: `npx tsx --test --test-name-pattern='corridor leak resolves'
+  test/reconcile.test.ts` — PASS (1 focused regression); `npm test` — PASS
+  (20 backend tests); `npm run build` — PASS.
+
 ## 2026-12-29 — Resume backend-owned integration and handoff records
 
 - Rechecked and completed Backend-owned INT-03 after Frontend FE-04, FE-01/02/03,

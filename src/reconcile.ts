@@ -15,19 +15,41 @@ function roomInText(text: string): string | undefined {
     ?? /(?:^|\D)(\d{2,4})(?=\s*(?:房|那|—|–|-))/u.exec(text)?.[1];
 }
 
+function identityFor(source: EvidenceSource, room?: string): string {
+  if (room) return `room:${room}`;
+  const guest = source.event?.guest?.trim();
+  if (guest) return `guest:${guest.toLowerCase()}`;
+  // A category alone is not evidence that two unlocated reports share a thread.
+  return `source:${source.id}`;
+}
+
 function topicKey(source: EvidenceSource): string {
   const text = `${source.event?.type ?? ""} ${source.text}`.toLowerCase();
-  const room = source.event?.room?.toString() || roomInText(text);
-  if (/air.?con|compressor|air conditioning/.test(text)) return `aircon:${room ?? "unknown"}`;
-  if (/leak|drip|water leak/.test(text)) return `leak:${room ?? "corridor"}`;
-  if (/no.?show/.test(text)) return `no-show:${room ?? "unknown"}`;
-  if (/passport|immigration|scanner/.test(text)) return "immigration-reporting";
-  if (/deposit/.test(text)) return `deposit:${room ?? source.event?.guest ?? "unknown"}`;
-  if (/safe|lockbox/.test(text)) return `safe:${room ?? "unknown"}`;
+  const room = source.event?.room?.trim() || roomInText(text);
+  if (/air.?con|compressor|air conditioning/.test(text)) return `aircon:${identityFor(source, room)}`;
+  if (/leak|drip|water leak/.test(text)) {
+    // Normalize "near 215" and "near room 215" as the same corridor
+    // landmark. Avoid merging separate corridors when no stable location exists.
+    if (/corridor|hallway/.test(text)) {
+      const nearbyRoom = /\bnear\s+(?:room\s*)?(\d{2,4})\b/i.exec(text)?.[1];
+      const location = nearbyRoom ?? room;
+      if (location) return `leak:corridor:${location}`;
+      const floor = /\b(\d{1,2})(?:st|nd|rd|th)\s+floor\b/i.exec(text)?.[1];
+      if (floor) return `leak:corridor:floor-${floor}`;
+      return `leak:corridor:${source.id}`;
+    }
+    return `leak:${room ?? "corridor"}`;
+  }
+  if (/no.?show/.test(text)) return `no-show:${identityFor(source, room)}`;
+  if (/immigration|scanner|passport.{0,80}(?:scan|submit|report|backlog)|(?:scan|submit|report|backlog).{0,80}passport/.test(text)) {
+    return "immigration-reporting";
+  }
+  if (/deposit/.test(text)) return `deposit:${identityFor(source, room)}`;
+  if (/safe|lockbox/.test(text)) return `safe:${identityFor(source, room)}`;
   if (/noise|loud/.test(text)) return `noise:${roomInText(text) ?? room ?? source.id}`;
-  if (/cracked basin|damage fee|damage report/.test(text)) return `damage:${room ?? "unknown"}`;
+  if (/cracked basin|damage fee|damage report/.test(text)) return `damage:${identityFor(source, room)}`;
   if (/in-house|in house|door ajar|early checkout|checked out early/.test(text)) {
-    return `occupancy:${room ?? "unknown"}`;
+    return `occupancy:${identityFor(source, room)}`;
   }
   if (source.event) {
     const identity = room ?? source.event.guest ?? source.id;
