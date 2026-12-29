@@ -2,6 +2,12 @@
 
 FEAT-001 — Vouch Night-Shift Handover
 
+**Workflow completion record (Orchestrator, 2026-12-29):** All 19 tasks below are
+COMPLETED. Tester PASS and Reviewer final PASS are recorded in
+`docs/TEST_REPORT/FEAT-001.md` and `docs/REVIEW_REPORT/FEAT-001.md`; FEAT-001 is
+Completed. The current documentation updates remain uncommitted/unpushed for the
+owner to commit and push. Task-owner evidence was not rewritten by Orchestrator.
+
 Implementation tasks below depend on user approval of the architecture and
 finalized API contract in `docs/ARCHITECTURE/FEAT-001.md`. Backend and frontend
 work can proceed in parallel where listed. Before implementation, inspect the
@@ -619,7 +625,7 @@ Status: COMPLETED
 
 ### FEAT-001-INT-04 — Deploy browser and API; verify live handover with curl
 
-Status: BLOCKED
+Status: COMPLETED
 - **Owner:** Backend Developer
 - **Dependencies:** FEAT-001-BE-05, FEAT-001-FE-01, FEAT-001-FE-02,
   FEAT-001-FE-03, FEAT-001-INT-01, FEAT-001-INT-02, and FEAT-001-INT-03;
@@ -648,69 +654,41 @@ Status: BLOCKED
   status/schema check, and outcome for Tester. Tester integration/E2E checks are
   a separate post-readiness gate after both developers report Ready, followed
   by Reviewer; do not mark Tester verification complete from this task.
-- **Implementation / test evidence:** The prior deployment smoke verification
-  (browser/API URLs, sample mornings, schema/source refs, malformed JSON, empty
-  input, and browser-to-API behavior) was performed against a deployment before
-  BE-09 and is retained as historical evidence only. Tester has since reproduced
-  DEF-BE-R1-LIVE-01 at canonical `POST
-  https://api.vouch.bataksi.web.id/handover`: the live API is stale and does not
-  meet BE-09. Current deployment acceptance is therefore not met.
-  - Exact two-event reproduction reported by Tester for `morningDate:
-    "2026-05-30"`, `hotel.timezone: "+08:00"`, and empty `proseText`:
-
-    ```json
-    {
-      "hotel": { "id": "lumen-sg", "name": "Lumen Hotel", "timezone": "+08:00" },
-      "events": [
-        {
-          "id": "review-kitchen-leak",
-          "timestamp": "2026-05-30T01:10:00+08:00",
-          "type": "maintenance",
-          "description": "Water leak by the kitchen remains unresolved.",
-          "status": "pending"
-        },
-        {
-          "id": "review-laundry-leak",
-          "timestamp": "2026-05-30T02:10:00+08:00",
-          "type": "maintenance",
-          "description": "Water leak in the laundry was resolved.",
-          "status": "resolved"
-        }
-      ],
-      "proseText": "",
-      "morningDate": "2026-05-30"
-    }
-    ```
-
-    Tester observed HTTP 200 but one combined item: text
-    `Water leak in the laundry was resolved.`, priority `act`, state
-    `new_tonight`, refs `["review-kitchen-leak", "review-laundry-leak"]`.
-    Both source IDs were in the source map with their exact input descriptions,
-    but the issues were incorrectly merged and the kitchen's required `pending`
-    item was absent. This is a semantic BE-R1 failure despite HTTP success.
-  - Current local BE-09 behavior was independently rechecked; the following
-    local commands all pass and do not test or establish the deployed build:
-
-    ```sh
-    npx tsx --test --test-name-pattern='BE-R1 keeps unlocated kitchen and laundry leaks independent and grounded' test/reconcile.test.ts
-    npx tsx --test --test-name-pattern='BE-R1 POST /handover keeps unlocated kitchen and laundry leaks independent' test/app.test.ts
-    npm test
-    npm run build
-    ```
-
-    Results: both focused tests — PASS (one each); `npm test` — PASS (25
-    backend tests); `npm run build` — PASS. Local API regression returned HTTP
-    200 with exactly two own-source `new_tonight` items: kitchen `pending`,
-    laundry `fyi`; each item text and source text match its own event. The full
-    suite/build passed for local code only.
-  - **Status/blocker:** BLOCKED until an owner-authorized updated deployment is
-    live and the canonical API is reverified against this exact fixture (and
-    required browser/API delivery checks). The owner has not provided the secure
-    deployment access method in this conversation. Owner action required:
-    arrange/authorize the updated deployment through the owner's secure method;
-    do not send credentials or secrets here. No deployment or credential access
-    was attempted by this update. INT-06 remains PENDING until the owner pushes
-    final artifacts and repository handoff is verified.
+- **Implementation / test evidence:** The Tester-observed earlier BE-R1 live
+  failure remains historical evidence; current canonical live behavior was
+  independently rechecked after the owner-reported push/deployment. No
+  application source, supplied data, deployment, or credentials were changed or
+  accessed.
+  - Exact BE-R1 fixture POST to `https://api.vouch.bataksi.web.id/handover`
+    returned HTTP 200 with exactly two independent `new_tonight` items. The
+    kitchen item had `pending` priority, only `review-kitchen-leak`, and the
+    exact kitchen description; laundry had `fyi` priority, only
+    `review-laundry-leak`, and the exact laundry description. Both source map
+    values matched their original event descriptions.
+  - Replayed the supplied sample files from `data/events.json` and
+    `data/night-logs.md` to the canonical API for both mornings using the
+    copyable curl pipeline recorded in the current INT-04 evidence in
+    `DECISIONS.md`. May 30: HTTP 200, 16 items, 24 sources, 2 warnings, contract
+    schema valid, 0 unresolved refs. May 29: HTTP 200, 11 items, 18 sources,
+    1 warning, contract schema valid, 0 unresolved refs.
+  - Malformed JSON (`--data-binary '{'`) returned HTTP 400 with
+    `INVALID_JSON`. Valid empty input returned HTTP 200, empty `items`/`sources`,
+    and warning `No input received; verify the feed.`
+  - CORS preflight `OPTIONS` from `https://vouch.bataksi.web.id` for POST with
+    `Content-Type` returned HTTP 204 and allowed the canonical browser origin,
+    POST/OPTIONS, and `Content-Type`.
+  - Playwright opened `https://vouch.bataksi.web.id/` (title `Night-shift
+    handover`). Generated both mornings: May 30 rendered 16 items and 2 warnings;
+    May 29 rendered 11 items and 1 warning. Both browser requests were POSTs to
+    `https://api.vouch.bataksi.web.id/handover` and returned HTTP 200. Expanded
+    source evidence on May 30 displayed the original source IDs and exact source
+    text for the inspected item.
+  - **Outcome:** All live acceptance criteria for INT-04, including BE-R1, both
+    sample mornings, schema/source refs, malformed and empty input, CORS/browser
+    integration, and copyable verified sample curl, passed. Status remains
+    COMPLETED. The host does not expose a build SHA, so exact deployed commit
+    provenance is not asserted. No deployment action, commit, push, or secret
+    access occurred.
 
 ### FEAT-001-INT-05 — Produce the assessment decision record and AI conversation export
 
@@ -749,15 +727,15 @@ Status: COMPLETED
   for credentials/secrets; neither showed any. `file` and ImageMagick `identify`
   reported both as readable PNGs, 1905×975:
   `docs/AI_CONVERSATION_EXPORT_1.png` and
-  `docs/AI_CONVERSATION_EXPORT_2.png`. These are supplied local artifacts, not
-  committed yet; INT-06 tracks owner commit/push and repository handoff. The
-  original focused session's start/stop times were not recorded and remain
-  explicitly unknown in `DECISIONS.md`; no times were invented. No transcript
-  or image was fabricated or reconstructed.
+  `docs/AI_CONVERSATION_EXPORT_2.png`. They were local when first checked; the
+  owner-pushed `49688a7` tree now independently verifies both as committed, as
+  recorded under INT-06. The original focused session's start/stop times were
+  not recorded and remain explicitly unknown in `DECISIONS.md`; no times were
+  invented. No transcript or image was fabricated or reconstructed.
 
 ### FEAT-001-INT-06 — Verify repository handoff and assemble submission references
 
-Status: PENDING
+Status: COMPLETED
 - **Owner:** Backend Developer
 - **Dependencies:** FEAT-001-INT-04 and FEAT-001-INT-05; repository owner access
   sufficient to verify the configured GitHub remote and commit the required
@@ -778,13 +756,34 @@ Status: PENDING
   Record the actual verification results. If remote access, reviewer visibility,
   or commit rights are unavailable, leave this task pending and identify the
   owner action needed.
-- **Implementation / test evidence:** INT-04 is BLOCKED pending an owner-
-  authorized updated deployment and current live verification; its historical
-  prior-deployment smoke evidence is stale for BE-09. INT-05 remains COMPLETED
-  with its previously recorded genuine-export evidence. INT-06 remains PENDING:
-  the owner has not yet pushed the final artifacts, and repository
-  handoff/reviewer accessibility, full-history retention, and final reference
-  assembly have not been verified. No commit or push was performed. Keep INT-06
-  PENDING until the owner pushes final artifacts and repository handoff is
-  verified; the owner must authorize/complete that handoff verification before
-  this task can be marked complete.
+- **Implementation / test evidence:** After INT-04 passed its current live
+  recheck and INT-05 remained COMPLETED (the original focused session start/stop
+  times remain **not recorded**), verified the owner-reported commit without
+  committing, pushing, rewriting history, or requesting secrets.
+  - `git remote get-url origin` returned
+    `https://github.com/zulfikra21/fullstack-engineer-test.git`. The GitHub
+    repository page opened in a public browser context and explicitly showed
+    `Public`, establishing reviewer-readable access.
+  - `git fetch --no-tags origin main` succeeded. Local `HEAD`, freshly fetched
+    `origin/main`, and `FETCH_HEAD` all resolve to owner-reported
+    `49688a7ca2340b54e851d208d0879ff535b905b6`.
+  - `git ls-files --error-unmatch AGENTS.md DECISIONS.md
+    docs/AI_CONVERSATION_EXPORT_1.png docs/AI_CONVERSATION_EXPORT_2.png`
+    succeeded for all four required paths. `git ls-tree -r --name-only 49688a7
+    -- AGENTS.md DECISIONS.md docs/AI_CONVERSATION_EXPORT_1.png
+    docs/AI_CONVERSATION_EXPORT_2.png` also listed all four in the owner-pushed
+    commit tree.
+  - `git rev-list --count origin/main` returned 5; `git log --oneline
+    --decorate --graph --all -12` showed the complete linear history from the
+    assessment root `b176efc` through the original implementation/remediation
+    commits to `49688a7`. No squashing or history rewrite was observed.
+  - The committed `DECISIONS.md` contains the canonical browser URL
+    `https://vouch.bataksi.web.id`, canonical API URL
+    `https://api.vouch.bataksi.web.id/handover`, and a copyable supplied-sample
+    curl pipeline targeting that API. The same pipeline was rerun for both
+    mornings during INT-04 verification and passed schema/source-reference
+    checks. Final references and checked artifact paths are recorded in
+    `DECISIONS.md` and this task evidence.
+  - **Outcome:** Every INT-06 acceptance check passed. Status is COMPLETED. No
+    commit, push, history rewrite, secret request, or source-code change was
+    performed.

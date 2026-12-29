@@ -4,136 +4,120 @@ FEAT-001 — Vouch Night-Shift Handover
 
 # Test Decision
 
-**FAIL — BE-R1 is fixed in the current local implementation but is still present in the deployed canonical API.** The owner-authorized QA sequencing exception permits this application retest; it does not waive remaining deliverables. INT-06 remains **Not Implemented / DEFERRED / NOT VERIFIED**. Overall feature completion is **NOT COMPLETE** pending the deployed BE-09 behavior and all remaining required handoff deliverables, including INT-06.
+**PASS**
 
-- Passed tests/checks in this retest: **15**.
-- Failed application checks in this retest: **1** (deployed BE-R1 HTTP/API reproduction).
-- Defects: **1**.
-- Tasks validated Completed: **17 of 19**.
-- Tasks validated Failed: **1 of 19** (INT-04 current deployment verification).
-- Tasks Not Implemented / DEFERRED / NOT VERIFIED: **1 of 19** (INT-06).
-- Backend and frontend developer suites/builds were not rerun by Tester; their existing readiness evidence is identified as prior evidence below.
+- Passed acceptance checks: **21**.
+- Failed checks: **0**.
+- Defects: **0**.
+- Tasks validated Completed: **19 of 19**.
+- Tasks validated Failed: **0 of 19**.
+- Tasks Not Implemented: **0 of 19**.
+- Tester did not rerun Backend or Frontend unit/component suites or builds; existing developer-owned evidence is cited in the task validation table. Fresh live, browser, and repository evidence below was independently checked for this retest.
+- No feature completion or workflow-state transition is made by this report. Orchestrator owns the next transition.
 
 # Passed Tests
 
-## Current local reconciliation and HTTP/API boundaries
+All 21 checks below passed. Browser evidence used MCP Playwright against the canonical deployed URL and API, not the localhost tab. API responses were independently exercised against the canonical API.
 
-The local checks were run against the current working-tree application. The exact BE-R1 pair was:
+| Check ID | Executed check and evidence | Result |
+|---|---|---|
+| PT-01 | MCP Playwright opened `https://vouch.bataksi.web.id/`; page title was `Night-shift handover`, and the required editable `Morning date` and `Generate handover` controls were present. | PASS |
+| PT-02 | Deployed browser generated morning `2026-05-30`; it rendered 16 items and 2 warnings. The corresponding browser POST to the canonical API returned HTTP 200. | PASS |
+| PT-03 | Deployed browser selected and generated `2026-05-29`; it rendered 11 items and 1 warning. The corresponding browser POST to the canonical API returned HTTP 200. | PASS |
+| PT-04 | Inspected the May 30 browser network request body: it contained `hotel`, all supplied `events`, verbatim `proseText`, and `morningDate: "2026-05-30"`; no wrapper `note` field was sent. | PASS |
+| PT-05 | Inspected the May 29 browser network request body: it contained the same complete supplied input and `morningDate: "2026-05-29"`; no wrapper `note` field was sent. | PASS |
+| PT-06 | Expanded the May 29 corridor-leak disclosure in the deployed browser. The item was `act` / `newly_resolved` and exposed `evt_0008`, `prose-005`, and `evt_0013` with their original event descriptions and verbatim prose excerpt. The API response confirmed those refs resolve. | PASS |
+| PT-07 | POSTed the exact BE-R1 kitchen/laundry fixture to the deployed API. HTTP 200 returned exactly two independent `new_tonight` items: kitchen `pending` with only `review-kitchen-leak`, and laundry `fyi` with only `review-laundry-leak`. Each item and each `sources[ref].text` exactly matched its own event description. | PASS |
+| PT-08 | Ran the recorded supplied-sample curl pipeline against the canonical API for `2026-05-30`. HTTP 200; 16 items, 24 sources, 2 warnings; contract schema valid and 0 unresolved refs. | PASS |
+| PT-09 | Ran the same supplied-sample curl pipeline for `2026-05-29`. HTTP 200; 11 items, 18 sources, 1 warning; contract schema valid and 0 unresolved refs. | PASS |
+| PT-10 | POSTed malformed JSON (`--data-binary '{'`) to the canonical API. Returned HTTP 400 with error code `INVALID_JSON`. | PASS |
+| PT-11 | POSTed valid empty input to the canonical API. Returned HTTP 200 with empty `items` and `sources`, and warning `No input received; verify the feed.`; no all-clear claim was returned. | PASS |
+| PT-12 | Sent canonical browser-origin CORS preflight (`OPTIONS`, origin `https://vouch.bataksi.web.id`, requested method `POST`, requested header `Content-Type`). Returned HTTP 204 and allowed the exact origin, `POST, OPTIONS`, and `Content-Type`. | PASS |
+| PT-13 | In the deployed browser, installed a controlled delayed response and observed `Generating handover…` loading feedback while the request was pending. | PASS |
+| PT-14 | With the deployed browser context set offline, submitted a request. The UI showed the non-sensitive connection failure and `Retry handover` control rather than an empty success state. | PASS |
+| PT-15 | Restored connectivity and selected `Retry handover`. The request returned HTTP 200 and the supplied May 29 handover rendered again. | PASS |
+| PT-16 | Intercepted a controlled successful API response containing `<img ... onerror=...>` and `<script>...</script>` source text. The expanded source showed the exact literal text; the rendered main view contained 0 image nodes and 0 script nodes, and the handler marker remained false. | PASS |
+| PT-17 | Opened `docs/AI_CONVERSATION_EXPORT_1.png` and `docs/AI_CONVERSATION_EXPORT_2.png` as readable images. Both showed readable session content; no credential or secret was visible. `DECISIONS.md` explicitly leaves original focused-session start/stop times not recorded, without invented times. | PASS |
+| PT-18 | `git fetch --no-tags origin main` succeeded. The public GitHub repository page was reachable and labeled `Public`; remote URL was the requested repository, and `HEAD` plus freshly fetched `origin/main` both equaled `49688a7ca2340b54e851d208d0879ff535b905b6`. | PASS |
+| PT-19 | `git ls-files --error-unmatch` and `git ls-tree -r --name-only 49688a7` both confirmed `AGENTS.md`, `DECISIONS.md`, and both conversation-export PNG paths are tracked in the owner-pushed commit. | PASS |
+| PT-20 | `git rev-list --count origin/main` returned 5. The public branch history was linear from `b176efc` through the implementation/remediation commits to `49688a7`; no squash or history rewrite was observed. | PASS |
+| PT-21 | Read the committed `DECISIONS.md` final handoff section. It contains the canonical browser/API URLs and the copyable sample curl pipeline referenced below; this same pipeline was executed for both mornings and passed the schema/ref checks above. | PASS |
 
-- `review-kitchen-leak` — `Water leak by the kitchen remains unresolved.` — pending.
-- `review-laundry-leak` — `Water leak in the laundry was resolved.` — resolved.
+## Executed API/repository commands and handoff references
 
-| Check | Result |
-|---|---|
-| Pure reconciliation targeted test | PASS — one independent kitchen item and one independent laundry item; each is `new_tonight`, with kitchen `pending` and laundry `fyi`; each has only its own event ref and exact original source text. |
-| HTTP/API targeted test against local `createApp` | PASS — HTTP 200; same two independent items, expected states/priorities, own-only refs, and exact source text. |
-| Missing-identity fallback reconciliation test | PASS — unlocated no-show, safe, damage, occupancy, and aircon pairs stayed independent, source-specific, and grounded. |
-| Missing-identity deposit HTTP/API test | PASS — unrelated unlocated booking A pending deposit and booking B resolved deposit remained separate, with own-only refs/text and expected priority/state. |
-| Local API supplied sample, 2026-05-29 | PASS — HTTP 200, 11 items, 18 sources, 1 warning, valid response fields, zero unresolved refs. |
-| Local API supplied sample, 2026-05-30 | PASS — HTTP 200, 16 items, 24 sources, 2 warnings, valid response fields, zero unresolved refs. |
+- The exact safe supplied-sample curl pipeline and its check logic are recorded in `DECISIONS.md`, section **“Current live acceptance and repository handoff verification (2026-12-29)”**. That is the copyable command executed in this retest for both dates; results are PT-08 and PT-09. It reads the unchanged supplied files, sends only JSON to the canonical API, and prints status, schema, item/source/warning counts, and unresolved-ref count.
+- Exact BE-R1 reproduction command executed:
 
-Commands run for the focused tests:
+  ```sh
+  curl --silent --show-error --write-out '\nHTTP_STATUS:%{http_code}\n' --header 'Content-Type: application/json' --data-raw '{"hotel":{"id":"lumen-sg","name":"Lumen Hotel","timezone":"+08:00"},"events":[{"id":"review-kitchen-leak","timestamp":"2026-05-30T01:10:00+08:00","type":"maintenance","description":"Water leak by the kitchen remains unresolved.","status":"pending"},{"id":"review-laundry-leak","timestamp":"2026-05-30T02:10:00+08:00","type":"maintenance","description":"Water leak in the laundry was resolved.","status":"resolved"}],"proseText":"","morningDate":"2026-05-30"}' 'https://api.vouch.bataksi.web.id/handover'
+  ```
 
-```sh
-npx tsx --test --test-name-pattern='sample May 29/30 reconciliation|keeps unlocated no-show, safe, damage, occupancy, and aircon fallbacks source-specific|BE-R1 keeps unlocated kitchen and laundry leaks independent and grounded' test/reconcile.test.ts
-npx tsx --test --test-name-pattern='B-01 deposit API reproduction keeps unlocated pending and resolved bookings independent|BE-R1 POST /handover keeps unlocated kitchen and laundry leaks independent' test/app.test.ts
-```
-
-Results: **3 pure reconciliation cases passed; 2 HTTP/API cases passed**. An inline Node/tsx HTTP smoke harness posted the unchanged sample hotel, events, and prose to the local API for both dates; both returned HTTP 200 and all refs resolved. The backend's full suite/build were not rerun by Tester; FEAT-001-BE-09 readiness evidence records the developer's focused checks, 25-test backend suite, and build as passing.
-
-## MCP Playwright browser checks
-
-MCP Playwright was executed against both the local Vite application (`http://127.0.0.1:43174/`, proxied to local API port 43173) and the canonical deployed browser (`https://vouch.bataksi.web.id/`).
-
-1. Local browser loaded the Night-shift handover view.
-2. Local browser submitted 2026-05-30 and rendered 16 items and 2 warnings; its same-origin API request returned 200.
-3. Local browser submitted 2026-05-29 and rendered 11 items and 1 warning; its same-origin API request returned 200.
-4. Local May 29 corridor-leak disclosure exposed `evt_0008`, `prose-005`, and `evt_0013` with their original text.
-5. Deployed browser loaded the Night-shift handover view.
-6. Deployed browser submitted 2026-05-30 and rendered 16 items and 2 warnings; the POST went to the canonical API and returned 200.
-7. Deployed browser submitted 2026-05-29 and rendered 11 items and 1 warning; the POST went to the canonical API and returned 200.
-8. Deployed May 29 corridor-leak disclosure exposed `evt_0008`, `prose-005`, and `evt_0013` with their original text.
-
-These are sample-driven browser checks. The synthetic BE-R1 fixture was not inserted into the sample-driven UI; it was tested directly at both local and deployed HTTP/API boundaries. An earlier local browser attempt returned 502 while the temporary API process was unavailable; after the local API and Vite processes were started persistently, both local Playwright sample flows passed. The transient harness attempt is not counted as an application failure.
+- Repository checks actually executed: `git fetch --no-tags origin main`; `git remote get-url origin`; `git rev-parse HEAD`; `git rev-parse origin/main`; `git show -s --format='%H%n%P%n%s' 49688a7`; `git ls-files --error-unmatch AGENTS.md DECISIONS.md docs/AI_CONVERSATION_EXPORT_1.png docs/AI_CONVERSATION_EXPORT_2.png`; `git ls-tree -r --name-only 49688a7 -- AGENTS.md DECISIONS.md docs/AI_CONVERSATION_EXPORT_1.png docs/AI_CONVERSATION_EXPORT_2.png`; `git rev-list --count origin/main`; and `git log --oneline --decorate --graph origin/main`. All passed with the results above. No commit, push, or history modification was performed.
 
 # Failed Tests
 
-## Deployed canonical API does not include BE-09
-
-Tester POSTed the exact BE-R1 two-event reproduction to `https://api.vouch.bataksi.web.id/handover` for `2026-05-30`. The API returned HTTP 200 but emitted **one combined item** with refs `review-kitchen-leak` and `review-laundry-leak`, text `Water leak in the laundry was resolved.`, and priority `act`. It did not emit the required independent kitchen `pending` item and laundry `fyi` item. Both IDs existed in the `sources` map with their exact input descriptions, but the item refs and output grouping were incorrect.
-
-The public browser's ordinary sample flows succeeded, but the sample does not contain this synthetic kitchen/laundry pair and therefore does not demonstrate BE-09. Local implementation passing does not establish that the public deployment has the remediation.
+None. **0 failed checks.**
 
 # Defects
 
-| DEFECT_ID | Severity | Owner | Category | Description |
-|---|---|---|---|---|
-| DEF-BE-R1-LIVE-01 | High | Backend Developer | Integration | The canonical deployed `POST /handover` combines the unrelated kitchen pending leak and laundry resolved leak into one item (`refs: [review-kitchen-leak, review-laundry-leak]`, laundry text, `act` priority). This contradicts BE-09 and differs from the current local implementation, which returns two independent own-source items. Related tasks: FEAT-001-BE-09 behavior is locally verified; FEAT-001-INT-04's deployment evidence is stale for the post-BE-09 build. |
+None found. **0 defects.**
 
 # Backend Validation
 
-- Current local pure reconciliation and HTTP/API focused tests passed for the exact BE-R1 fixture, including own-only refs, expected `pending`/`fyi` priorities, `new_tonight` states, and exact source text.
-- Missing-identity fallback coverage passed locally for the five additional no-show, safe, damage, occupancy, and aircon categories, and at the HTTP/API boundary for the B-01 deposit reproduction.
-- Current local API sample requests passed for both supplied mornings (2026-05-29 and 2026-05-30), with valid shape and all refs resolving.
-- The canonical deployed API failed the BE-R1 behavior assertion despite returning HTTP 200. Its response combined both refs and had the wrong priority for the kitchen evidence. This demonstrates that the live deployment does not reflect BE-09.
-- Tester did not rerun `npm test`, `npm run build`, or other developer-owned suites/builds. Backend readiness records those as passing after BE-09; this evidence applies to local code, not to the public deployed build.
+- Fresh canonical API sample calls for both requested mornings returned HTTP 200, the required response fields and enum values, and 0 unresolved refs. The May 29 output retained one corridor-leak item in `newly_resolved` state with ordered evidence refs `evt_0008`, `prose-005`, and `evt_0013`. The May 30 response did not contain a stale open corridor-leak item; the booking-name mismatch remained separate from immigration-reporting refs.
+- The exact deployed BE-R1 API fixture passed with the required independent item grouping, priorities, states, own-only refs, and exact original source text.
+- Malformed JSON returned HTTP 400 / `INVALID_JSON`; empty input returned HTTP 200 with the required no-input warning. CORS preflight passed.
+- Tester did not rerun backend unit suites or builds. The recorded Backend task evidence reports focused validation, shift-boundary, reconciliation, route/error/logging, BE-R1 and prior regression tests, the 25-test backend suite, and backend build as passing. This report does not represent those developer runs as Tester-executed checks.
 
 # Frontend Validation
 
-- Playwright was executed against both local Vite and the deployed canonical browser.
-- Both supplied mornings rendered successfully in both browser contexts with matching selected dates and sample item/warning counts. Local requests reached the current local API and returned 200; deployed requests went to `https://api.vouch.bataksi.web.id/handover` and returned 200.
-- The May 29 corridor-leak source disclosure exposed the opening event, prose progress excerpt, and resolution event verbatim in local and deployed browsers.
-- The synthetic BE-R1 issue pair is not part of the sample-driven UI input and was therefore tested at the HTTP/API boundary, not represented as a browser fixture test.
-- Tester did not rerun frontend component tests, typecheck, or build. Existing Frontend Ready evidence records 14 frontend tests, typecheck, and build passing after BE-09.
+- MCP Playwright was available and executed against the canonical deployed browser. Both supplied mornings were generated and rendered, with the expected item/warning counts and successful POSTs to `https://api.vouch.bataksi.web.id/handover`.
+- Browser request bodies for both dates contained the supplied hotel, full events, raw prose text, and selected date. May 29 source disclosure showed the three expected corridor refs and exact source text.
+- A controlled response with HTML/script-like source text rendered literally and created no executable image/script nodes. Controlled delay showed the loading status. An offline request displayed the retryable error; after reconnection, retry succeeded.
+- Tester did not rerun frontend component tests, typecheck, or build. Existing Frontend task evidence reports the component/workflow tests, frontend typecheck, and frontend production build as passing; those remain developer-owned results.
+- The intentional offline simulation caused the expected browser network error. It is the evidence for the UI error/retry path, not a canonical deployment failure.
 
 # Integration Validation
 
-- Local reconciliation → local HTTP/API integration passed for BE-R1. Current local application also returned successful, fully referenced sample responses for both target mornings.
-- Deployed browser → deployed canonical API integration passed for the normal supplied sample workflow on both mornings. However, the direct deployed API BE-R1 reproduction failed the required grouping, priority, and own-only reference assertions.
-- INT-04 was verified for the prior deployment before BE-09. That prior evidence is now **stale for post-BE-09 behavior**: the tested public endpoint does not include the local remediation. INT-04 is reported Failed for this retest; owner: Backend Developer, task: FEAT-001-INT-04. No live fix or deployment of BE-09 is claimed.
-- INT-06 remains **Not Implemented / DEFERRED / NOT VERIFIED**. No repository handoff, commit/push, reviewer-accessibility, history, or final-reference verification was done by Tester.
+- **Browser-to-API:** Both real browser requests reached the canonical API and returned HTTP 200. Network request-body inspection confirmed complete sample input and the selected date for each morning.
+- **API contract and source resolution:** Both supplied-morning API responses passed the recorded schema check; all refs resolved to source text. BE-R1 direct API behavior passed independently.
+- **Failure and empty behavior:** Malformed JSON and valid empty input returned their documented distinct outcomes.
+- **CORS:** Canonical browser-origin preflight returned HTTP 204 and allowed the required method/header/origin.
+- **Repository handoff:** Fresh remote fetch matched owner-pushed commit `49688a7ca2340b54e851d208d0879ff535b905b6`; public reviewer access, tracked required artifacts, five-commit linear history, and final references were verified. Export images were readable and original focused-session times remain honestly unrecorded.
+- The hosting endpoint did not expose a build SHA, so this test establishes deployed behavior and remote repository state, not cryptographic provenance of the served artifact. Build-SHA exposure is not an INT-04 acceptance requirement; all specified live behavior checks passed.
 
 # End-to-End Validation
 
-MCP Playwright was available and executed. The 8 browser checks listed under Passed Tests succeeded across local and deployed browser contexts: load, both sample mornings per context, successful API integration, and May 29 source inspection. The deployed sample UI does not accept a custom synthetic BE-R1 fixture; that exact regression was separately exercised through direct local and deployed API POSTs. The local API passed and the deployed API failed. No overall PASS is claimed.
+MCP Playwright was executed on `https://vouch.bataksi.web.id`. It verified page load, date selection, both supplied-morning flows, real browser-to-API POSTs, rendered item counts/warnings, and source disclosure. Controlled browser checks also verified pending/loading feedback, network failure/retry-success, and safe rendering of hostile HTML-like source text. The exact BE-R1 fixture was tested directly against the deployed API and passed. No localhost result was used to claim deployed E2E coverage.
 
 # Manual Testing Checklist
 
-- **Check ID:** MTC-BE-09-LIVE
-  - **What the user should verify:** The canonical API deployment returns BE-09's independent, source-grounded result for the kitchen/laundry reproduction.
-  - **Steps to perform:** After the owner-authorized deployment update, POST the two exact events from the BE-R1 fixture in this report to `https://api.vouch.bataksi.web.id/handover` with hotel timezone `+08:00`, empty `proseText`, and morning date `2026-05-30`; inspect item refs, text, priority, state, and source map.
-  - **Expected result:** HTTP 200 and exactly two independent items: kitchen only `review-kitchen-leak`, `pending`, `new_tonight`; laundry only `review-laundry-leak`, `fyi`, `new_tonight`; each source text matches its event description.
-  - **Notes/context:** Current deployed result fails this check. Local result passed. INT-04 deployment evidence is stale for BE-09.
-- **Check ID:** MTC-INT-06
-  - **What the user should verify:** The final repository handoff and submission references are available to the intended reviewer and retain full history.
-  - **Steps to perform:** When owner-authorized handoff work is complete, verify required artifacts and `AGENTS.md` are tracked, the intended repository is reviewer-accessible with full history retained, and final handoff references include the exact browser/API URLs, tested sample curl command, `DECISIONS.md`, and both conversation-export paths.
-  - **Expected result:** Repository and required handoff references are accessible and verified without a history rewrite or exposure of secrets.
-  - **Notes/context:** INT-06 remains **Not Implemented / DEFERRED / NOT VERIFIED**. Tester did not commit, push, or verify repository access.
+No additional manual checks identified.
 
 # Tested Tasks
 
-Statuses use only `Completed`, `Failed`, or `Not Implemented`. A completed task means its scoped acceptance evidence passed; INT-04 is Failed because the deployed endpoint does not reflect BE-09. INT-06 is not complete and remains deferred/unverified.
+Each task has one of the required statuses. “Completed” may rely on the developer's recorded focused evidence for implementation-owned boundary cases; fresh Tester observations are identified above and developer suites were not rerun or attributed to Tester.
 
 | TASK_ID | Status | Validation Result |
 |---|---|---|
-| FEAT-001-BE-01 | Completed | Existing backend-suite evidence passed request validation, invalid-input and malformed-JSON behavior. Tester did not rerun the suite. |
-| FEAT-001-BE-02 | Completed | Existing backend-suite evidence passed source indexing, original text preservation, and source resolution. Tester did not rerun the suite. |
-| FEAT-001-BE-03 | Completed | Existing backend-suite evidence passed timezone shift selection/cutoff and supplied-morning cases. Fresh local API sample checks passed both mornings with resolved refs. |
-| FEAT-001-BE-04 | Completed | Existing backend-suite evidence passed reconciliation states/priorities, ambiguity behavior, and grounded refs; fresh targeted checks confirmed relevant local behavior. |
-| FEAT-001-BE-05 | Completed | Existing route/error/logging evidence remains; current local BE-R1 HTTP/API response passed. Full suite was not rerun by Tester. |
-| FEAT-001-BE-06 | Completed | Existing focused evidence and current local sample/browser checks support the one May 29 `newly_resolved` corridor thread and no stale open May 30 leak. |
-| FEAT-001-BE-07 | Completed | Existing focused evidence and browser/sample checks retain booking mismatch separation; no regression was observed in the supplied mornings. |
-| FEAT-001-BE-08 | Completed | Fresh local fallback test passed for no-show, safe, damage, occupancy, and aircon; local HTTP/API deposit reproduction passed with separate own-source items. |
-| FEAT-001-BE-09 | Completed | Exact kitchen/laundry fixture passed at current local reconciliation and HTTP/API boundaries with separate own-only refs, expected priorities/states, and exact source text. Developer-recorded full backend suite/build also passed; not rerun by Tester. |
-| FEAT-001-FE-04 | Completed | Existing frontend foundation test/typecheck/build evidence passed; not rerun by Tester. |
-| FEAT-001-FE-01 | Completed | Local and deployed Playwright sample flows rendered action-priority sections, counts, warnings, and both selected dates. |
-| FEAT-001-FE-02 | Completed | Local and deployed May 29 source disclosures exposed the exact three leak sources; existing component safety evidence remains. |
-| FEAT-001-FE-03 | Completed | Existing lifecycle/retry test evidence remains. Current browser checks covered successful requests; loading/error/retry suites were not rerun. |
-| FEAT-001-INT-01 | Completed | Current local and deployed browser sample flows reached their respective API and rendered successful responses; deployed BE-09-specific behavior is separately tracked under INT-04. |
-| FEAT-001-INT-02 | Completed | Both browser contexts used sample input for 2026-05-29 and 2026-05-30; counts and successful API responses matched expected sample evidence. |
-| FEAT-001-INT-03 | Completed | Current local Vite/API browser composition passed for both mornings; deployed normal sample integration also passed. |
-| FEAT-001-INT-04 | Failed | Previously verified for the prior deployment, but now stale for BE-09: the canonical deployed API returned one combined BE-R1 item and failed expected independent refs/priorities. Backend Developer owns this task. |
-| FEAT-001-INT-05 | Completed | Existing report evidence records two readable AI conversation exports reviewed for visible credentials/secrets; not rechecked in this retest. Original session times remain unrecorded. |
-| FEAT-001-INT-06 | Not Implemented | **DEFERRED / NOT VERIFIED** — owner commits/pushes, repository accessibility/full-history verification, and final handoff references remain outstanding. Tester performed no commit, push, or repository verification. |
+| FEAT-001-BE-01 | Completed | Fresh malformed-JSON request returned HTTP 400 / `INVALID_JSON`. Existing backend task evidence records required-field, type, date, timestamp, timezone, duplicate-ID, and parser validation coverage. |
+| FEAT-001-BE-02 | Completed | Fresh May 29/30 and BE-R1 responses had resolving refs; inspected source disclosures/text matched the corresponding source. Existing focused evidence covers collision handling, verbatim excerpts, and inert hostile input. |
+| FEAT-001-BE-03 | Completed | Fresh API requests passed for both target mornings. Existing backend focused evidence covers the 23:00/07:00 boundaries, fixed offsets, and IANA/DST case; Tester did not rerun those developer-owned boundary tests. |
+| FEAT-001-BE-04 | Completed | Fresh May 29 response and browser disclosure showed the corridor issue `newly_resolved` with opening/progress/resolution refs; May 30 had no stale open corridor item. Both live outputs passed enum/ref checks. Existing backend evidence covers all supported states/priorities and ambiguity cases. |
+| FEAT-001-BE-05 | Completed | Fresh API checks passed success, malformed JSON, and empty-feed warning behavior. Existing backend task evidence covers generation-failure mapping and structured/privacy-safe logging; Tester did not rerun those developer tests. |
+| FEAT-001-BE-06 | Completed | Current live sample behavior retained the one May 29 chronological corridor thread with all three source refs and no stale open May 30 thread; exact source text was inspected. |
+| FEAT-001-BE-07 | Completed | Fresh May 30 response kept `evt_0006` as a distinct booking-name item and did not cite it in immigration backlog refs; task evidence covers both mornings and exact source mapping. |
+| FEAT-001-BE-08 | Completed | Existing backend evidence records the B-01 deposit HTTP reproduction and source-specific no-show/safe/damage/occupancy/aircon fallback regressions. Fresh sample and BE-R1 responses had complete ref resolution; no claim that these focused suites were rerun by Tester. |
+| FEAT-001-BE-09 | Completed | Exact current deployed BE-R1 POST returned two independent items with required own-only refs, exact text, `new_tonight`, and kitchen `pending` / laundry `fyi`. |
+| FEAT-001-FE-04 | Completed | Existing Frontend task evidence records the approved frontend foundation, build, typecheck, and smoke test. Fresh deployed browser page and workflow loaded; Tester did not rerun the foundation suite/build. |
+| FEAT-001-FE-01 | Completed | Playwright verified the date selector, both target mornings, action-priority grouping, counts, and warnings in the deployed browser. |
+| FEAT-001-FE-02 | Completed | Playwright expanded source evidence and confirmed refs/text. A controlled HTML/script-like fixture remained literal with no executable nodes or handler execution. |
+| FEAT-001-FE-03 | Completed | Playwright directly observed loading, simulated an offline failure, and observed successful retry after restoring connectivity. |
+| FEAT-001-INT-01 | Completed | Both deployed browser requests reached the canonical API and rendered returned results; network evidence confirmed HTTP 200 and complete contract input. |
+| FEAT-001-INT-02 | Completed | Inspected both browser request bodies: complete supplied hotel/events/prose and the respective selected dates were submitted, with no wrapper note. Both rendered 16/2 and 11/1 item/warning counts as expected. |
+| FEAT-001-INT-03 | Completed | Fresh deployed browser-to-API workflow passed for both supplied mornings, including response rendering and source inspection. Existing owner evidence covers the composed runnable app integration. |
+| FEAT-001-INT-04 | Completed | Fresh canonical API and deployed browser checks passed BE-R1, both supplied mornings, schema/ref checks, malformed JSON, empty warning, CORS, and browser-to-API behavior. The exact sample curl pipeline is referenced in `DECISIONS.md` and was executed. |
+| FEAT-001-INT-05 | Completed | Both required owner-supplied export paths were readable and visibly contained conversation content; no credential/secret was visible. `DECISIONS.md` truthfully leaves the original focused-session times not recorded. |
+| FEAT-001-INT-06 | Completed | Public GitHub repository reachable; fresh fetch matched `49688a7`; required tracked paths present in index and commit tree; five-commit linear history preserved; final browser/API/curl/artifact references verified. No commit or push was made. |
 
-**Final decision: FAIL.** Retest totals: **15 passed, 1 failed, 1 defect**. The local BE-09 behavior passes, but the public canonical API still groups the exact unrelated kitchen/laundry issues. INT-04 prior-deployment evidence is stale for this remediation, and INT-06 remains **Not Implemented / DEFERRED / NOT VERIFIED**. Overall feature completion is **NOT COMPLETE**.
+**Final decision: PASS.** **21 passed checks; 0 failed checks; 0 defects.** All **19 of 19** tasks are validated Completed against the recorded owner evidence and fresh scoped live/repository checks. Orchestrator may validate this report and decide the next workflow transition; Tester did not alter feature status.

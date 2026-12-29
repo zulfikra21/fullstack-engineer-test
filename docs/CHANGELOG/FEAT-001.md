@@ -1,5 +1,87 @@
 # FEAT-001 — Vouch Night-Shift Handover
 
+## 2026-12-29 — Final FEAT-001 workflow completion
+
+- Reviewer final re-review updated `docs/REVIEW_REPORT/FEAT-001.md` with PASS for
+  the current implementation and evidence: BE-R1 closed locally and on the
+  canonical deployed API; both supplied mornings, error/empty behavior, CORS,
+  browser E2E, exports, and repository handoff verified. No implementation
+  remediation remains open.
+- Orchestrator validated the Tester PASS (`docs/TEST_REPORT/FEAT-001.md`: 21
+  checks, 0 failed, 0 defects, 19/19 tasks Completed) and the Reviewer PASS.
+  FEAT-001 is transitioned to **Completed** in `docs/PROJECT_STATE.md`; all 19
+  tasks in `docs/TASKS/FEAT-001.md` are COMPLETED.
+- Honest limitations preserved: original focused-session start/stop times remain
+  not recorded; the deployed host exposes no build SHA. The current documentation
+  updates are uncommitted and not pushed; the owner will commit and push them.
+  No source, supplied data, deployment, commit, push, or `/PROJECT/package.json`
+  was changed by Orchestrator.
+- Files updated for this completion: `docs/PROJECT_STATE.md`,
+  `docs/TASKS/FEAT-001.md` (workflow completion note only), this changelog, and
+  new `docs/FEATURE_INDEX.md`.
+
+## 2026-12-29 — Re-run INT-04 and verify INT-06 repository handoff
+
+- Re-ran the exact BE-R1 fixture on canonical
+  `https://api.vouch.bataksi.web.id/handover`: HTTP 200, two independent
+  `new_tonight` items, kitchen `pending` with only its source ref and exact text,
+  and laundry `fyi` with only its source ref and exact text.
+- Replayed both supplied sample mornings from unchanged `data/events.json` and
+  `data/night-logs.md` using the copyable, schema/ref-validating curl pipeline
+  now recorded in `DECISIONS.md`. May 30 — HTTP 200, 16 items/24 sources/2
+  warnings, valid schema, zero unresolved refs. May 29 — HTTP 200, 11
+  items/18 sources/1 warning, valid schema, zero unresolved refs. Malformed JSON
+  returned HTTP 400 / `INVALID_JSON`; empty input returned HTTP 200 with the
+  required no-input warning. CORS preflight returned HTTP 204 with the canonical
+  browser origin and POST/Content-Type allowed.
+- Playwright loaded `https://vouch.bataksi.web.id/`, generated both mornings,
+  rendered May 30's 16 items/2 warnings and May 29's 11 items/1 warning, and
+  recorded HTTP 200 for both browser POSTs to the canonical API. Expanded source
+  evidence showed matching source IDs/text. A localhost-only 404/502 from a
+  separate browser tab was unrelated to the canonical browser/API requests.
+- After INT-04 passed, verified `https://github.com/zulfikra21/fullstack-engineer-test`
+  is publicly readable. `git fetch --no-tags origin main` succeeded and `HEAD`,
+  fresh `origin/main`, and `FETCH_HEAD` all equal owner-reported
+  `49688a7ca2340b54e851d208d0879ff535b905b6`. Both `git ls-files` and the commit
+  tree confirm `AGENTS.md`, `DECISIONS.md`, and both conversation-export PNGs are
+  tracked in that pushed commit. The five-commit linear history retains the
+  initial assessment commit and intervening work; no squashing was observed.
+  The committed decision record includes the canonical browser/API URLs and the
+  sample curl pipeline that passed the current live checks.
+- Updated only Backend-owned INT-04/INT-06 status/evidence to COMPLETED and
+  synchronized INT-05 evidence with the now-verified owner-pushed export paths;
+  INT-05 remains COMPLETED. Updated this changelog and `DECISIONS.md`. The
+  original focused session start/stop times remain not recorded. No source,
+  supplied data, Test Report, Project State, commit, push, history rewrite,
+  deployment action, or credential access occurred. Tester remains gated on
+  Orchestrator validation of Backend Ready and Frontend Ready.
+
+## 2026-12-29 — Reverify BE-09 on canonical deployment; complete INT-04
+
+- Verified local `HEAD` and the local `origin/main` tracking ref both resolve
+  to `49688a7ca2340b54e851d208d0879ff535b905b6`. The `49688a7` commit itself
+  changes `.gitignore` only, while ancestor `706dbe9` contains the BE-09
+  source-specific leak identity and priority fix plus both regression tests;
+  these files are present in the `49688a7` tree. No fetch was performed, so
+  this confirms local refs, not a fresh remote-server read.
+- Tester had reported a prior canonical BE-R1 live failure. Repeated the exact
+  two-event POST to `https://api.vouch.bataksi.web.id/handover`; it now returns
+  HTTP 200 with separate `new_tonight` items, kitchen `pending` with only
+  `review-kitchen-leak`, and laundry `fyi` with only `review-laundry-leak`.
+  Each source text exactly matches its event description. This is a passing
+  live behavioral check; the hosting platform does not expose a build SHA, so
+  the exact deployed commit provenance remains unverified.
+- Repeated live sample `curl` checks with unchanged supplied files: May 30 —
+  HTTP 200, 16 items/24 sources/2 warnings, zero unresolved refs; May 29 — HTTP
+  200, 11 items/18 sources/1 warning, zero unresolved refs. Playwright loaded
+  `https://vouch.bataksi.web.id/`, rendered the May 30 handover (16 items, 2
+  warnings), and its POST to the canonical API returned HTTP 200.
+- Updated only Backend-owned INT-04 status/evidence to COMPLETED and this
+  changelog/`DECISIONS.md`. INT-06 remains PENDING until owner repository
+  handoff, reviewer accessibility, and full-history verification. No source,
+  supplied data, `/PROJECT/package.json`, Test Report, Project State, commit,
+  push, deployment action, or credential access was changed/performed.
+
 ## 2026-12-29 — Reopen INT-04 after deployed BE-R1 failure
 
 - Updated Backend-owned `FEAT-001-INT-04` status to BLOCKED. Tester reproduced
